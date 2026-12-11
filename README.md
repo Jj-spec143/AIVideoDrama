@@ -4,7 +4,7 @@ A cross-platform AI drama creation studio for developing story worlds, generatin
 
 ## Project status
 
-The repository has moved from planning into the initial project-foundation milestone.
+The repository has moved from planning into the implementation foundation and the first identity/project-management slice.
 
 - Product roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Technical master specification: [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md)
@@ -15,7 +15,7 @@ The repository has moved from planning into the initial project-foundation miles
 - Backend CI workflow: `.github/workflows/backend-ci.yml`
 - Flutter CI workflow: `.github/workflows/flutter-ci.yml`
 
-The backend now has asynchronous SQLAlchemy persistence, Alembic migrations, PostgreSQL CI verification, OIDC access-token validation, local user profiles, and owner-scoped project create/list/read endpoints. The Flutter app is an initial shell; project creation is not yet connected to the API. Season/episode management, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. The database and migration path still requires execution against a live PostgreSQL instance.
+The backend now has asynchronous SQLAlchemy persistence, Alembic migrations verified against PostgreSQL 16 in CI, OIDC access-token validation, local user profiles, owner-scoped project operations, and owner-scoped season and episode create/read/update APIs. Episodes are numbered 1–120 per season and default to a 180-second target duration. The Flutter app is an initial shell; sign-in and project creation are not yet connected to the API. AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented.
 
 ## Proposed architecture
 
