@@ -107,13 +107,13 @@ Acceptance:
 - [ ] **P0** Implement project update/archive.
 - [x] **P0** Implement project ownership and authorization on all current project endpoints.
 - [ ] **P0** Implement project membership and shared-project authorization.
-- [ ] **P0** Implement season create/read/update.
-- [ ] **P0** Implement episode records and unique numbering.
+- [x] **P0** Implement season create/read/update.
+- [x] **P0** Implement episode create/read/update and unique numbering (episode numbers 1–120).
 - [ ] **P0** Add audit events for sensitive project operations.
 - [ ] **P1** Add device registration.
 - [ ] **P1** Add project export/delete lifecycle.
 
-**Progress update (2026-12-11):** Added a provider-neutral OIDC resource-server integration, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read routes. Tests cover missing authentication and cross-user project isolation. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
+**Progress update (2026-12-11):** Added provider-neutral OIDC resource-server validation, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read routes. Added owner-scoped season and episode create/read/update endpoints, unique season and episode numbering, a 120-episode numbering limit, and a 180-second default episode target. Tests cover missing authentication, cross-user project isolation, duplicate numbering, and invalid episode numbers. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
 
 **Exit criteria:** Authorized users can create project, season, and episode records, and cannot access another user's private project.
 
