@@ -82,13 +82,13 @@ Acceptance:
 **Priority:** P1  
 **Deliverable:** One project metadata record can be edited offline and synchronized.
 
-**Progress update (2026-12-11):** Added the server-side sync foundation on `feat/m05-offline-sync-spike`: monotonic project versions, an append-only owner-scoped change feed with resumable integer cursors, idempotent operation IDs, and explicit 409 version-conflict responses. Standard project create/update/archive mutations now publish change events. Automated API tests cover operation replay, idempotency-key misuse, stale-version conflicts, cursor pagination, and owner isolation. CI validation is pending. The Flutter SQLite outbox, restart persistence, client replay/acknowledgement, and end-to-end offline-to-online flow remain open; this is a partial milestone, not M0.5 acceptance.
+**Progress update (2026-12-12):** Added the server-side sync foundation on `feat/m05-offline-sync-spike`: monotonic project versions, an append-only owner-scoped change feed with resumable integer cursors, idempotent operation IDs, and explicit 409 version-conflict responses. Standard project create/update/archive mutations publish change events. API tests cover replay, idempotency-key misuse, stale-version conflicts, cursor pagination, and owner isolation. A review found and fixed a cross-owner empty-feed cursor leak; a regression test now verifies an account with no events remains at cursor zero. Added a native SQLite client outbox with per-account isolation, stable operation IDs, persisted retry metadata, monotonic per-account cursors, duplicate-payload validation, acknowledgement, and restart-persistence tests. Added an HTTP transport and ordered replay runner: successful operations are acknowledged, transient failures remain queued, and a version conflict blocks later queued edits for the same project pending resolution. Backend CI passed for the server-side cursor fix. Flutter dependency resolution, analysis, tests, and platform builds for the new client code are pending. Web persistence is explicitly not implemented yet; the web database adapter currently fails closed rather than pretending data is durable. No end-to-end authenticated app flow is wired yet.
 
 Acceptance:
-- [ ] Local outbox persists through app restart.
-- [ ] Replayed server operations are idempotent (implementation and tests added; awaiting CI).
-- [ ] Version conflict is surfaced without silent overwrite (implementation and tests added; awaiting CI).
-- [ ] Server sync cursor resumes across paginated requests (implementation and tests added; awaiting CI).
+- [ ] Local outbox persists through app restart (native SQLite implementation and restart test added; awaiting Flutter CI).
+- [ ] Replayed server operations are idempotent (implementation and tests added; backend CI passed).
+- [ ] Version conflict is surfaced without silent overwrite (runner retains conflict and blocks later project edits; awaiting Flutter CI and UI resolution flow).
+- [ ] Server sync cursor resumes across paginated requests (implementation and tests added; backend CI passed).
 - [ ] Client sync cursor persists and resumes after app restart.
 
 ---
