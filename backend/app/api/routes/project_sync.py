@@ -11,7 +11,8 @@ from app.core.audit import record_audit_event
 from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.project import Project
-from app.models.project_sync import ProjectSyncChange, ProjectSyncOperation
+from app.models.project_sync import ProjectSyncOperation
+from app.services.project_sync import record_project_change
 from app.models.user import User
 from app.schemas.project_sync import (
     ProjectSyncChangesRead,
@@ -20,18 +21,6 @@ from app.schemas.project_sync import (
 )
 
 router = APIRouter(prefix="/sync/projects", tags=["project-sync"])
-
-
-def _snapshot(project: Project) -> dict[str, object]:
-    return {
-        "id": str(project.id),
-        "title": project.title,
-        "premise": project.premise,
-        "genre": project.genre,
-        "status": project.status,
-        "version": project.version,
-        "updated_at": project.updated_at.isoformat(),
-    }
 
 
 def _operation_hash(payload: ProjectSyncOperationWrite) -> str:
@@ -116,7 +105,6 @@ async def apply_project_operation(
     await session.flush()
     await session.refresh(project)
 
-    snapshot = _snapshot(project)
     session.add(
         ProjectSyncOperation(
             owner_id=current_user.id,
@@ -126,14 +114,7 @@ async def apply_project_operation(
             applied_version=project.version,
         )
     )
-    session.add(
-        ProjectSyncChange(
-            owner_id=current_user.id,
-            project_id=project.id,
-            project_version=project.version,
-            snapshot=snapshot,
-        )
-    )
+    record_project_change(session, project)
     record_audit_event(
         session,
         actor_user_id=current_user.id,
