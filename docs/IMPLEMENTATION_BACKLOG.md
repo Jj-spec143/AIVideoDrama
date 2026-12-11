@@ -86,12 +86,15 @@ Acceptance:
 
 **Progress update (2026-12-12):** Backend CI and Flutter CI passed on PR #7 head `c8473ce`, including analysis, tests, and Android, Web, Linux, Windows, macOS, and iOS build jobs. The transport now accepts an injected `AccessTokenProvider`, resolves a fresh access token for each request, and fails closed when the provider returns a missing or blank token. Tests cover token changes between requests and verify unauthenticated requests never reach the API. This is an authentication seam, not a completed sign-in implementation: the identity provider is not selected, and provider-specific refresh, secure token persistence, session restoration, and logout remain unimplemented. Web persistence is still fail-closed. Change-feed application, conflict UI, scheduler, and live authenticated end-to-end flow remain open.
 
+**Progress update (2026-12-12):** Added authenticated pull transport and a change-feed runner. Remote project create/update/archive events are validated and applied to the owner-scoped SQLite cache in a single transaction with the page cursor. Invalid events, missing prerequisite project snapshots, or a concurrent cursor change roll back the whole page; pending local fields are preserved rather than overwritten by remote updates. Added coverage for create/update application, optimistic local-field preservation, and cursor rollback on failed application. Existing SQLite databases are upgraded in place with premise, genre, and status columns.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
 - [ ] Version conflict is surfaced without silent overwrite (runner retains and reports conflicts; user-facing resolution UI remains open).
 - [x] Server sync cursor resumes across paginated requests (implementation and backend API tests; Backend CI passed).
 - [x] Client sync cursor persists and resumes after app restart (native persistence and tests; Flutter CI passed).
+- [x] Remote change-feed pages apply atomically to the local project cache before the cursor advances (Flutter tests; CI validation pending).
 
 ---
 
