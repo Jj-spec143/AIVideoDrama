@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 
 import 'platform_database_stub.dart'
     if (dart.library.io) 'platform_database_io.dart' as platform;
