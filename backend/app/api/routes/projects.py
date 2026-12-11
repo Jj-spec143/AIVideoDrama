@@ -12,6 +12,7 @@ from app.db.session import get_session
 from app.models.project import Project
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectRead, ProjectUpdate
+from app.services.project_sync import record_project_change
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -25,6 +26,8 @@ async def create_project(
     project = Project(**payload.model_dump(), owner_id=current_user.id)
     session.add(project)
     await session.flush()
+    await session.refresh(project)
+    record_project_change(session, project)
     record_audit_event(
         session,
         actor_user_id=current_user.id,
@@ -81,10 +84,12 @@ async def update_project(
     current_user: User = Depends(get_current_user),
 ) -> Project:
     project = await session.scalar(
-        select(Project).where(
+        select(Project)
+        .where(
             Project.id == project_id,
             Project.owner_id == current_user.id,
         )
+        .with_for_update()
     )
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -93,6 +98,10 @@ async def update_project(
     for field, value in changes.items():
         setattr(project, field, value)
     if changes:
+        project.version += 1
+        await session.flush()
+        await session.refresh(project)
+        record_project_change(session, project)
         record_audit_event(
             session,
             actor_user_id=current_user.id,
@@ -114,23 +123,30 @@ async def archive_project(
     current_user: User = Depends(get_current_user),
 ) -> Project:
     project = await session.scalar(
-        select(Project).where(
+        select(Project)
+        .where(
             Project.id == project_id,
             Project.owner_id == current_user.id,
         )
+        .with_for_update()
     )
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    project.status = "archived"
-    record_audit_event(
-        session,
-        actor_user_id=current_user.id,
-        project_id=project.id,
-        action="project.archived",
-        resource_type="project",
-        resource_id=str(project.id),
-    )
+    if project.status != "archived":
+        project.status = "archived"
+        project.version += 1
+        await session.flush()
+        await session.refresh(project)
+        record_project_change(session, project)
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=project.id,
+            action="project.archived",
+            resource_type="project",
+            resource_id=str(project.id),
+        )
     await session.commit()
     await session.refresh(project)
     return project
