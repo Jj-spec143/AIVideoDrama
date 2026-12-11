@@ -13,13 +13,12 @@ from app.db.session import get_session
 from app.models.project import Project
 from app.models.project_sync import ProjectSyncChange, ProjectSyncOperation
 from app.models.user import User
-from app.services.project_sync import project_snapshot, record_project_change
 from app.schemas.project_sync import (
     ProjectSyncChangesRead,
     ProjectSyncOperationRead,
     ProjectSyncOperationWrite,
 )
-from app.services.project_sync import record_project_change
+from app.services.project_sync import project_snapshot, record_project_change
 
 router = APIRouter(prefix="/sync/projects", tags=["project-sync"])
 
