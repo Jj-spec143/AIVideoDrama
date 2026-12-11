@@ -129,3 +129,76 @@ async def test_season_workflow_can_be_cancelled() -> None:
         description = await handle.describe()
         assert description.status.name == "CANCELED"
 
+
+
+@pytest.mark.asyncio
+async def test_season_workflow_recovers_after_worker_shutdown() -> None:
+    client = await Client.connect(settings.temporal_address)
+    workflow_id = f"m03-restart-{uuid4()}"
+    task_queue = f"m03-restart-{uuid4()}"
+    attempts = 0
+    activity_started = asyncio.Event()
+
+    @activity.defn(name="persist_episode_outline")
+    async def stop_during_first_attempt(command: ActivityCommand) -> ActivityResult:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            activity_started.set()
+            await activity.wait_for_worker_shutdown()
+            raise RuntimeError("simulated worker shutdown during activity")
+        return await persist_episode_outline(command)
+
+    first_worker = Worker(
+        client,
+        task_queue=task_queue,
+        workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
+        activities=[stop_during_first_attempt],
+        graceful_shutdown_timeout=__import__("datetime").timedelta(seconds=2),
+    )
+    first_worker_task = asyncio.create_task(first_worker.run())
+    handle = await client.start_workflow(
+        SeasonGenerationWorkflow.run,
+        SeasonWork(workflow_id=workflow_id, episode_numbers=[1]),
+        id=workflow_id,
+        task_queue=task_queue,
+    )
+
+    try:
+        await asyncio.wait_for(activity_started.wait(), timeout=20)
+        await first_worker.shutdown()
+        await asyncio.wait_for(first_worker_task, timeout=10)
+
+        async with Worker(
+            client,
+            task_queue=task_queue,
+            workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
+            activities=[stop_during_first_attempt],
+        ):
+            result = await asyncio.wait_for(handle.result(), timeout=40)
+
+        assert result.completed == [1]
+        assert result.failed == []
+        assert attempts >= 2
+
+        async with SessionFactory() as session:
+            rows = await session.scalars(
+                select(WorkflowActivityResult).where(
+                    WorkflowActivityResult.workflow_id == workflow_id
+                )
+            )
+            persisted = list(rows)
+            assert len(persisted) == 1
+            assert persisted[0].activity_key == "episode:1:outline"
+    finally:
+        if not first_worker.is_shutdown:
+            await first_worker.shutdown()
+        if not first_worker_task.done():
+            await asyncio.wait_for(first_worker_task, timeout=10)
+        async with SessionFactory() as session:
+            await session.execute(
+                delete(WorkflowActivityResult).where(
+                    WorkflowActivityResult.workflow_id == workflow_id
+                )
+            )
+            await session.commit()
