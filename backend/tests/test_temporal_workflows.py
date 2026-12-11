@@ -1,5 +1,7 @@
 """Temporal integration test for parent/child execution and activity retries."""
 
+import asyncio
+
 from temporalio import activity
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
@@ -43,7 +45,7 @@ async def test_season_workflow_runs_children_and_retries_transient_activity() ->
                 id="integration-season-1",
                 task_queue="m03-workflow-integration",
             )
-            result = await handle.result()
+            result = await asyncio.wait_for(handle.result(), timeout=30)
 
     assert result.total == 2
     assert result.completed == [1, 2]
