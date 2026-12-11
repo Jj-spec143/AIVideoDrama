@@ -82,16 +82,16 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-**Progress update (2026-12-11):** Initial scaffolding has been committed. The Flutter and backend CI workflows have been added, but both initial workflow runs failed at the job level without exposing step-level logs. The backend retry also failed without step details. The cause is not yet established, so these results do not prove an application-code failure or a passing build. Do not treat the milestone as complete until CI is green and the remaining infrastructure items are implemented.
+**Progress update (2026-12-11):** Initial scaffolding, FastAPI project endpoints, SQLAlchemy async persistence, an Alembic baseline migration, PostgreSQL Compose service, and database readiness endpoint have been committed. The GitHub Actions backend job continues to fail at the job level without exposing step-level logs, so the code has not been CI-verified. PostgreSQL startup, migration execution, and the end-to-end API path still require a local or hosted database validation. Do not treat this milestone as complete.
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
 - [ ] **P0** Add formatting, linting, and static type checks.
 - [ ] **P0** Add CI workflow for tests and security scanning.
 - [x] **P0** Add FastAPI application skeleton.
-- [ ] **P0** Add PostgreSQL connection and migration tooling.
+- [x] **P0** Add PostgreSQL connection and Alembic migration tooling (execution still needs verification).
 - [ ] **P0** Add structured logging and request IDs.
-- [x] **P0** Add initial liveness endpoint (database-backed readiness remains outstanding).
+- [x] **P0** Add liveness and database-backed readiness endpoints.
 - [ ] **P0** Add mock AI provider interface.
 - [ ] **P1** Add Docker Compose local environment.
 - [ ] **P1** Add ADR template and initial decision records.
