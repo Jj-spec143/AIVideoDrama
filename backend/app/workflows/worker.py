@@ -20,6 +20,7 @@ def build_worker(
     client: Client,
     *,
     text_provider: TextGenerationProvider | None = None,
+    task_queue: str | None = None,
 ) -> Worker:
     """Build the worker; generation activities are enabled only with a provider."""
     workflows = [SeasonGenerationWorkflow, EpisodeGenerationWorkflow]
@@ -37,7 +38,7 @@ def build_worker(
 
     return Worker(
         client,
-        task_queue=settings.temporal_task_queue,
+        task_queue=task_queue or settings.temporal_task_queue,
         workflows=workflows,
         activities=activities,
     )
