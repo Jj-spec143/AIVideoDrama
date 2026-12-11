@@ -1,4 +1,4 @@
-"""Project API tests using an isolated SQLite database."""
+"""Project, season, and episode API tests using isolated SQLite."""
 
 from collections.abc import AsyncIterator
 
@@ -10,7 +10,7 @@ from app.core.auth import get_current_user
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
-from app.models import Project, User  # noqa: F401
+from app.models import Episode, Project, Season, User  # noqa: F401
 
 
 async def create_test_database():
@@ -27,14 +27,19 @@ async def create_test_database():
     return engine, test_sessions, override_session
 
 
+async def create_test_user(test_sessions, subject: str = "test-owner") -> User:
+    async with test_sessions() as session:
+        user = User(oidc_subject=subject, email=f"{subject}@example.test")
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+        return user
+
+
 @pytest.mark.anyio
 async def test_project_create_list_and_get() -> None:
     engine, test_sessions, override_session = await create_test_database()
-    async with test_sessions() as session:
-        owner = User(oidc_subject="test-owner", email="owner@example.test")
-        session.add(owner)
-        await session.commit()
-        await session.refresh(owner)
+    owner = await create_test_user(test_sessions)
 
     async def override_current_user() -> User:
         return owner
@@ -79,14 +84,8 @@ async def test_project_create_list_and_get() -> None:
 @pytest.mark.anyio
 async def test_projects_are_private_to_their_owner() -> None:
     engine, test_sessions, override_session = await create_test_database()
-    async with test_sessions() as session:
-        owner = User(oidc_subject="owner-one")
-        other_user = User(oidc_subject="owner-two")
-        session.add_all([owner, other_user])
-        await session.commit()
-        await session.refresh(owner)
-        await session.refresh(other_user)
-
+    owner = await create_test_user(test_sessions, "owner-one")
+    other_user = await create_test_user(test_sessions, "owner-two")
     active_user = owner
 
     async def override_current_user() -> User:
@@ -129,6 +128,77 @@ async def test_project_endpoints_require_authentication() -> None:
         ) as client:
             response = await client.get("/api/v1/projects")
             assert response.status_code == 401
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_season_and_episode_numbering() -> None:
+    engine, test_sessions, override_session = await create_test_database()
+    owner = await create_test_user(test_sessions)
+
+    async def override_current_user() -> User:
+        return owner
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_current_user] = override_current_user
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            project_response = await client.post(
+                "/api/v1/projects",
+                json={"title": "A Hundred Twenty"},
+            )
+            assert project_response.status_code == 201
+            project_id = project_response.json()["id"]
+
+            season_response = await client.post(
+                f"/api/v1/projects/{project_id}/seasons",
+                json={"season_number": 1, "title": "Season One"},
+            )
+            assert season_response.status_code == 201
+            season_id = season_response.json()["id"]
+
+            duplicate_season = await client.post(
+                f"/api/v1/projects/{project_id}/seasons",
+                json={"season_number": 1},
+            )
+            assert duplicate_season.status_code == 409
+
+            episode_response = await client.post(
+                f"/api/v1/seasons/{season_id}/episodes",
+                json={"episode_number": 1, "title": "The Beginning"},
+            )
+            assert episode_response.status_code == 201
+            episode = episode_response.json()
+            assert episode["target_duration_seconds"] == 180
+            assert episode["status"] == "planned"
+
+            duplicate_episode = await client.post(
+                f"/api/v1/seasons/{season_id}/episodes",
+                json={"episode_number": 1},
+            )
+            assert duplicate_episode.status_code == 409
+
+            invalid_episode = await client.post(
+                f"/api/v1/seasons/{season_id}/episodes",
+                json={"episode_number": 121},
+            )
+            assert invalid_episode.status_code == 422
+
+            listed = await client.get(f"/api/v1/seasons/{season_id}/episodes")
+            assert listed.status_code == 200
+            assert [item["episode_number"] for item in listed.json()] == [1]
+
+            updated = await client.patch(
+                f"/api/v1/episodes/{episode['id']}",
+                json={"status": "script_ready"},
+            )
+            assert updated.status_code == 200
+            assert updated.json()["status"] == "script_ready"
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
