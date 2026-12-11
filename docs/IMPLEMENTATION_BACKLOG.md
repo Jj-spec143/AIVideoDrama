@@ -68,13 +68,15 @@ Acceptance:
 
 ### M0.4 — Media assembly spike
 **Priority:** P0  
-**Deliverable:** FFmpeg worker assembles licensed fixture clips and audio.
+**Deliverable:** Manifest-driven FFmpeg worker assembles ordered synthetic fixture clips and audio. Production asset ingestion and worker-queue integration remain separate follow-up work.
+
+**Progress update (2026-12-11):** Added `backend/app/services/media_assembly.py`, a manifest-driven FFmpeg worker CLI, and `docs/MEDIA_ASSEMBLY_SPIKE.md`. The assembler normalizes clips, concatenates them, muxes optional audio (or silent audio), validates output streams/dimensions/duration with ffprobe, and only replaces an existing output after validation. Failures during rendering/validation retain the temporary workspace; successful runs clean it. CI generates original synthetic clips/audio at test time and covers missing/corrupt inputs, repeat execution, output metadata/duration, failure cleanup behavior, preservation of an existing valid output, and the CLI. PR run [48791866514](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48791866514) passes Ruff, all backend tests, API Docker build, clean PostgreSQL migrations, and the live Temporal integration suite.
 
 Acceptance:
-- Output duration and stream metadata are validated.
-- Missing/corrupt input produces a clear failure.
-- Re-running with the same manifest produces a valid output.
-- Intermediate files are cleaned only after successful validation.
+- [x] Output duration and stream metadata are validated.
+- [x] Missing/corrupt input produces a clear failure.
+- [x] Re-running with the same manifest produces a valid output.
+- [x] Intermediate files are cleaned only after successful validation; failed validation preserves the workspace and prior output.
 
 ### M0.5 — Offline sync spike
 **Priority:** P1  
