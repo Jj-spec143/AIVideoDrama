@@ -113,6 +113,7 @@ async def apply_project_operation(
         setattr(project, field, value)
     project.version += 1
     await session.flush()
+    await session.refresh(project)
 
     snapshot = _snapshot(project)
     session.add(
