@@ -230,7 +230,7 @@ class OfflineProjectStore {
       'project_outbox',
       where: 'status = ?',
       whereArgs: ['pending'],
-      orderBy: 'created_at, operation_id',
+      orderBy: 'created_at, rowid',
     );
     return rows.map(PendingProjectOperation.fromRow).toList(growable: false);
   }
