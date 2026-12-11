@@ -1,5 +1,8 @@
 """Input contracts for hierarchical season generation."""
 
+from typing import Literal
+from uuid import UUID
+
 from pydantic import Field, model_validator
 
 from app.schemas.story import StorySchema
@@ -46,3 +49,16 @@ class SeasonArcPlan(StorySchema):
         if expected_start != 121:
             raise ValueError("Season arcs must cover all 120 episodes")
         return self
+
+
+
+class SeriesBibleGenerationRequest(StorySchema):
+    request_id: UUID
+    version: int = Field(ge=1)
+    brief: DramaBrief
+
+
+class SeriesBibleGenerationAccepted(StorySchema):
+    workflow_id: str
+    version: int
+    status: Literal["started", "already_started"]
