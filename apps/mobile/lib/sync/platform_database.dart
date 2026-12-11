@@ -1,0 +1,7 @@
+import 'package:sqflite/sqflite.dart';
+
+import 'platform_database_stub.dart'
+    if (dart.library.io) 'platform_database_io.dart' as platform;
+
+Future<Database> openPlatformOutboxDatabase() =>
+    platform.openPlatformOutboxDatabase();
