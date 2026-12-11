@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, "feat/m03-temporal-ci-validation"]
+    branches: [main, "feat/m03-temporal-ci-validation", "feat/m04-ffmpeg-assembly-spike"]
   pull_request:
 
 permissions:
@@ -21,6 +21,10 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
