@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -154,7 +155,7 @@ async def test_season_workflow_recovers_after_worker_shutdown() -> None:
         task_queue=task_queue,
         workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
         activities=[stop_during_first_attempt],
-        graceful_shutdown_timeout=__import__("datetime").timedelta(seconds=2),
+        graceful_shutdown_timeout=timedelta(seconds=2),
     )
     first_worker_task = asyncio.create_task(first_worker.run())
     handle = await client.start_workflow(
