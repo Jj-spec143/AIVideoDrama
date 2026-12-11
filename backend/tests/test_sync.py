@@ -80,6 +80,17 @@ async def test_offline_project_operation_is_idempotent_and_detects_conflicts() -
             assert replay.json()["project_version"] == 2
             assert replay.json()["replayed"] is True
 
+            reused_key = {
+                **operation,
+                "base_version": 2,
+            }
+            rejected_reuse = await client.post(
+                f"/api/v1/sync/projects/{project['id']}/operations",
+                json=reused_key,
+            )
+            assert rejected_reuse.status_code == 409
+            assert rejected_reuse.json()["detail"]["code"] == "idempotency_key_reused"
+
             stale = await client.post(
                 f"/api/v1/sync/projects/{project['id']}/operations",
                 json={
@@ -147,6 +158,7 @@ async def test_project_change_feed_pages_and_is_owner_scoped() -> None:
             )
             assert second_page.status_code == 200
             assert len(second_page.json()["changes"]) == 1
+            assert second_page.json()["changes"][0]["event_type"] == "project.updated"
             assert second_page.json()["changes"][0]["changes"]["title"] == "Feed Story Updated"
 
             active_user = other_user
