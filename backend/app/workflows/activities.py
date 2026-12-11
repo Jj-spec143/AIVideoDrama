@@ -2,12 +2,14 @@
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from temporalio import activity
 
 from app.db.session import SessionFactory
 from app.models.workflow_activity_result import WorkflowActivityResult
 from app.workflows.contracts import ActivityCommand, ActivityResult
 
 
+@activity.defn(name="persist_episode_outline")
 async def persist_episode_outline(command: ActivityCommand) -> ActivityResult:
     """Persist a deterministic fixture result once per workflow/activity key.
 
