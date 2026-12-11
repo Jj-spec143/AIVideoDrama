@@ -67,10 +67,10 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
-      - name: Install FFmpeg
+      - name: Verify FFmpeg tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - name: Install backend and test dependencies
         run: pip install -e ".[dev]"
       - name: Apply clean database migrations
