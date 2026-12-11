@@ -178,7 +178,11 @@ async def get_project_changes(
     if len(events) == limit:
         next_cursor = events[-1].id
     else:
-        latest_cursor = await session.scalar(select(func.max(ProjectSyncEvent.id)))
+        latest_cursor = await session.scalar(
+            select(func.max(ProjectSyncEvent.id)).where(
+                ProjectSyncEvent.owner_id == current_user.id
+            )
+        )
         next_cursor = max(after_cursor, latest_cursor or 0)
 
     return ProjectChangesPage(
