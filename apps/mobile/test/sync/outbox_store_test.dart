@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:ai_video_drama/sync/local_project_snapshot.dart';
 import 'package:ai_video_drama/sync/outbox_operation.dart';
 import 'package:ai_video_drama/sync/outbox_store.dart';
 
@@ -45,6 +46,45 @@ void main() {
     expect(ownerQueue.single.operationId, 'op-1');
     expect(ownerQueue.single.changes['title'], 'Offline edit');
     expect(await store.pendingForOwner('user-2'), hasLength(1));
+  });
+
+  test('offline metadata edits are atomic and chain server versions', () async {
+    await store.cacheProjectIfAbsent(
+      LocalProjectSnapshot(
+        ownerId: 'user-1',
+        projectId: 'project-1',
+        title: 'Original',
+        serverVersion: 1,
+        updatedAt: DateTime.utc(2026, 12, 12),
+      ),
+    );
+
+    final first = await store.editProjectOffline(
+      ownerId: 'user-1',
+      projectId: 'project-1',
+      operationId: 'edit-1',
+      title: 'First offline title',
+      createdAt: DateTime.utc(2026, 12, 12, 1),
+    );
+    final second = await store.editProjectOffline(
+      ownerId: 'user-1',
+      projectId: 'project-1',
+      operationId: 'edit-2',
+      title: 'Second offline title',
+      createdAt: DateTime.utc(2026, 12, 12, 2),
+    );
+
+    expect(first.baseVersion, 1);
+    expect(second.baseVersion, 2);
+    expect((await store.projectForOwner('user-1', 'project-1'))!.title,
+        'Second offline title');
+
+    await store.acknowledge('edit-1', projectVersion: 2);
+    expect((await store.projectForOwner('user-1', 'project-1'))!.serverVersion,
+        2);
+    await store.acknowledge('edit-2', projectVersion: 3);
+    expect((await store.projectForOwner('user-1', 'project-1'))!.serverVersion,
+        3);
   });
 
   test('same operation can be enqueued again but changed payload is rejected',
