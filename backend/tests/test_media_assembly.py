@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import app.services.media_assembly as media_assembly
 from app.services.media_assembly import (
     EpisodeAssemblyManifest,
     MediaAssemblyError,
@@ -179,3 +180,37 @@ def test_manifest_cli_runs_one_media_job(tmp_path: Path) -> None:
     assert result["width"] == 320
     assert result["height"] == 240
     assert output.is_file()
+
+
+
+def test_failed_output_validation_preserves_old_output_and_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clip = tmp_path / "clip.mp4"
+    output = tmp_path / "episode.mp4"
+    _create_clip(clip, "yellow")
+    manifest = EpisodeAssemblyManifest(
+        clips=[clip],
+        output=output,
+        width=320,
+        height=240,
+        frame_rate=24,
+    )
+    assemble_episode(manifest)
+    previous_output = output.read_bytes()
+    original_probe = media_assembly._probe
+
+    def report_invalid_candidate(path: Path) -> dict[str, object]:
+        metadata = original_probe(path)
+        if path.name == "validated-candidate.mp4":
+            metadata["format"]["duration"] = "999"
+        return metadata
+
+    monkeypatch.setattr(media_assembly, "_probe", report_invalid_candidate)
+
+    with pytest.raises(MediaAssemblyError, match="duration mismatch"):
+        assemble_episode(manifest)
+
+    assert output.read_bytes() == previous_output
+    assert list(tmp_path.glob(".episode.assembly-*"))
