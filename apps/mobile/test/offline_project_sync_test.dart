@@ -196,3 +196,77 @@ void main() {
     await directory.delete(recursive: true);
   });
 }
+
+
+  test('interrupted change-feed fetch leaves cursor unchanged for replay', () async {
+    final (store, directory) = await createStore();
+    await store.cacheProject(
+      id: 'project-4',
+      title: 'Before interruption',
+      serverVersion: 1,
+    );
+    final operationId = await store.queueProjectEdit(
+      projectId: 'project-4',
+      changes: {'title': 'After interruption'},
+    );
+    var changeFeedAttempts = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/operations')) {
+        return http.Response(
+          jsonEncode({
+            'operation_id': operationId,
+            'status': 'applied',
+            'applied_version': 2,
+          }),
+          200,
+        );
+      }
+      changeFeedAttempts += 1;
+      if (changeFeedAttempts == 1) {
+        return http.Response(jsonEncode({'error': 'temporary outage'}), 503);
+      }
+      return http.Response(
+        jsonEncode({
+          'changes': [
+            {
+              'cursor': 7,
+              'project_id': 'project-4',
+              'version': 2,
+              'snapshot': {
+                'id': 'project-4',
+                'title': 'After interruption',
+                'premise': null,
+                'genre': null,
+                'status': 'draft',
+                'version': 2,
+              },
+            }
+          ],
+          'next_cursor': 7,
+        }),
+        200,
+      );
+    });
+    final service = ProjectSyncService(
+      store: store,
+      baseUri: Uri.parse('https://sync.example.test'),
+      client: client,
+    );
+
+    await expectLater(
+      service.synchronize(accessToken: 'test-token'),
+      throwsA(isA<HttpException>()),
+    );
+    expect(await store.getCursor(), 0);
+    expect(await store.pendingOperations(), isEmpty);
+
+    final resumed = await service.synchronize(accessToken: 'test-token');
+    expect(resumed.cursor, 7);
+    expect(resumed.receivedChanges, 1);
+    expect(await store.getCursor(), 7);
+    expect(changeFeedAttempts, 2);
+
+    service.close();
+    await store.close();
+    await directory.delete(recursive: true);
+  });
