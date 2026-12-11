@@ -1,15 +1,67 @@
-# AIVideoDrama
+# AI Video Drama
 
-AI Drama Studio: a cross-platform AI drama production platform for generating season scripts, producing AI-assisted video episodes, and managing projects across desktop, iOS, Android, and web.
+A cross-platform AI drama creation studio for developing story worlds, generating short episodic scripts, and producing complete seasons.
 
-## Project documentation
+## Project status
 
-- [Product & Engineering Roadmap](docs/ROADMAP.md) — product vision, six major goals, subgoals, milestones, and acceptance criteria.
-- [Technical Master Specification v1.0](docs/TECHNICAL_SPEC.md) — proposed system architecture, technology baseline, repository structure, data model, API design, AI provider contracts, workflow orchestration, offline sync, security, testing, and deployment.
-- [Implementation Backlog](docs/IMPLEMENTATION_BACKLOG.md) — prioritized milestones, testable tasks, exit criteria, and the first ten engineering tickets.
+The repository has moved from planning into the initial project-foundation milestone.
 
-## Current status
+- Product roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Technical master specification: [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md)
+- Implementation backlog: [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md)
+- FastAPI backend scaffold: `backend/`
+- Flutter client shell: `apps/mobile/`
+- Backend CI workflow: `.github/workflows/backend-ci.yml`
+- Flutter CI workflow: `.github/workflows/flutter-ci.yml`
 
-This repository is in the planning and architecture stage. The roadmap, technical specification, and backlog describe proposed work; features should be treated as planned until implemented, tested, and documented.
+The current code is an initial scaffold, not a production application. Authentication, database persistence, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. Proposed architecture choices must still be validated through the technical spikes and ADRs in the technical specification.
 
-Major technology choices (including Flutter, FastAPI, Temporal, and the cloud storage provider) remain proposals until the documented technical spikes and architecture decision records validate them.
+## Proposed architecture
+
+- **Client:** Flutter for iOS, Android, desktop, and web.
+- **API:** FastAPI / Python.
+- **Persistence:** PostgreSQL; local SQLite cache and outbox for offline work.
+- **Media:** S3-compatible object storage and FFmpeg-based assembly.
+- **Workflows:** Durable asynchronous orchestration for season-scale generation.
+
+## Local development
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn app.main:app --reload
+```
+
+Health endpoint: `http://localhost:8000/api/v1/health`
+
+Run backend checks from `backend/`:
+
+```bash
+ruff check .
+pytest
+```
+
+### Flutter client
+
+Install the Flutter stable SDK, then:
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter run
+```
+
+Run client checks:
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Configuration and secrets
+
+Copy `.env.example` to `backend/.env` for local backend configuration. Never commit secrets, provider API keys, signing credentials, or production environment files.
