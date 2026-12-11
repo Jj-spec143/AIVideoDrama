@@ -1,5 +1,4 @@
 import 'outbox_store.dart';
-import 'project_change.dart';
 import 'sync_transport.dart';
 
 class ChangeFeedSyncResult {
