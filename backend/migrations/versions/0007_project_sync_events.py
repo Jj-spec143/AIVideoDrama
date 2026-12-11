@@ -25,6 +25,8 @@ def upgrade() -> None:
         sa.Column("owner_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("project_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("operation_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("event_type", sa.String(length=32), nullable=False),
+        sa.Column("base_version", sa.Integer(), nullable=False),
         sa.Column("project_version", sa.Integer(), nullable=False),
         sa.Column("changes", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column(
