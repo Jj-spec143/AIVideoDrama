@@ -1,7 +1,8 @@
 """Temporal worker process entrypoint with provider injection for story generation."""
 
 import asyncio
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from temporalio.client import Client
 from temporalio.worker import Worker
