@@ -1,6 +1,6 @@
 # ADR-0004: Durable workflow orchestration evaluation
 
-- **Status:** Proposed — M0.3 spike required before adoption
+- **Status:** Proposed — M0.3 prototype validated; production adoption gated on operational readiness
 - **Date:** 2026-12-11
 - **Decision owners:** Project maintainers
 
@@ -65,15 +65,15 @@ If Temporal fails the operational or recovery criteria, compare a maintained Pos
 - Provider selection and paid provider integration remain separate decisions.
 - The production engine choice must be recorded in a superseding accepted ADR after evidence is collected.
 
-## M0.3 implementation evidence (in progress)
+## M0.3 implementation evidence (validated prototype)
 
 The feature branch contains a Temporal parent/child workflow, a worker entrypoint, an idempotent PostgreSQL activity-result operation, and a live integration test against the Temporal CLI development server plus PostgreSQL. CI run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passed Ruff, unit tests, API container build, clean database migrations, and the live integration test. The test verifies parent/child execution, a progress query while an activity is blocked, a transient failure after the database write commits, retry, and one persisted row per workflow/activity key.
 
-A live integration test now shuts down worker 1 while an activity is running, starts worker 2 on the same task queue, and verifies the workflow completes after retry. This validates graceful worker shutdown and replacement, but does not yet simulate an abrupt operating-system process kill. Operational trade-offs have not yet been measured. Temporal remains a candidate; keep this ADR proposed until all acceptance items pass.
+Live integration coverage now includes graceful worker shutdown/replacement and abrupt process termination. In the abrupt case, worker 1 commits the activity result and exits via `os._exit` before acknowledging completion; Temporal detects the missed heartbeat, worker 2 retries the activity, and the workflow completes with exactly one persisted result row. Temporal remains a provisional prototype recommendation, not a production adoption decision.
 
 ## Operational comparison and provisional recommendation
 
-The live spike confirms that Temporal's parent/child workflows, activity retries, queries, cancellation, idempotent side effects, and graceful worker replacement work with the current FastAPI/PostgreSQL codebase. The comparison below records architectural and operational trade-offs; it is not a production load or high-availability benchmark.
+The live spike confirms that Temporal's parent/child workflows, activity retries, queries, cancellation, idempotent side effects, graceful worker replacement, and abrupt process recovery work with the current FastAPI/PostgreSQL codebase. The comparison below records architectural and operational trade-offs; it is not a production load or high-availability benchmark.
 
 | Criterion | Temporal | PostgreSQL-backed queue | Redis-backed queue |
 |---|---|---|---|
