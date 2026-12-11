@@ -3,8 +3,8 @@
 from fastapi import FastAPI
 
 from app.api.routes.auth import router as auth_router
-from app.api.routes.health import router as health_router
 from app.api.routes.generation import router as generation_router
+from app.api.routes.health import router as health_router
 from app.api.routes.projects import router as projects_router
 from app.api.routes.seasons import router as seasons_router
 from app.api.routes.story_documents import router as story_documents_router
