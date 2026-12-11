@@ -12,7 +12,7 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from app.core.config import settings
-from app.db.session import SessionFactory
+from app.db.session import SessionFactory, engine
 from app.models.workflow_activity_result import WorkflowActivityResult
 from app.workflows.activities import persist_episode_outline
 from app.workflows.contracts import ActivityCommand, ActivityResult, SeasonWork
@@ -21,7 +21,15 @@ from app.workflows.story_generation import (
     SeasonGenerationWorkflow,
 )
 
-pytestmark = pytest.mark.skipif(
+
+
+@pytest.fixture(autouse=True)
+async def isolate_async_database_pool_between_tests():
+    # AsyncEngine connections must not be reused across pytest event loops.
+    await engine.dispose()
+    yield
+    await engine.dispose()
+\n\npytestmark = pytest.mark.skipif(
     os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
     reason="requires PostgreSQL and Temporal integration services",
 )
