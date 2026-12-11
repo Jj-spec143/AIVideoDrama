@@ -14,7 +14,7 @@ The repository has moved from planning into the initial project-foundation miles
 - Backend CI workflow: `.github/workflows/backend-ci.yml`
 - Flutter CI workflow: `.github/workflows/flutter-ci.yml`
 
-The current code is an initial scaffold, not a production application. Authentication, database persistence, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. Proposed architecture choices must still be validated through the technical spikes and ADRs in the technical specification.
+The current code is an initial development scaffold, not a production application. The project API has create/list/read operations backed by asynchronous SQLAlchemy, an Alembic baseline migration, a PostgreSQL Compose service, and a database readiness endpoint. Authentication and project ownership enforcement, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. The database and migration path still requires execution against a live PostgreSQL instance.
 
 ## Proposed architecture
 
