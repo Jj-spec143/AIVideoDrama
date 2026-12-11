@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The M0.5 spike now has a server-side change feed and a native-client durable outbox.
+The M0.5 spike has a server-side change feed and a native-client durable outbox.
 
 ### Server
 
@@ -25,20 +25,23 @@ The M0.5 spike now has a server-side change feed and a native-client durable out
 - Acknowledged operations are deleted.
 - Failed operations retain retry count and last error.
 - Cursors are monotonic and isolated by account.
-- The replay runner sends operations through an authenticated HTTP transport.
+- The replay runner sends operations through an HTTP transport with an injected access-token provider.
+- The token provider is queried for every request, allowing the application auth layer to supply a refreshed token without caching credentials in the sync transport.
+- Missing or blank tokens fail closed before a network request is sent.
 - A conflict blocks later queued operations for that project, preserving edit order until a resolution UI exists.
 
 The database adapter currently supports iOS, Android, macOS, Windows, and Linux. Web uses a fail-closed stub; durable browser storage (for example, IndexedDB or a validated SQLite/WASM adapter) remains future work.
 
 ## Explicitly not complete
 
+- No identity provider has been selected or configured.
+- Provider-specific sign-in, token refresh, secure token persistence, session restoration, and logout lifecycle are not implemented; the access-token provider is an integration seam only.
 - No connectivity observer or background retry scheduler is wired.
 - The home screen is not yet connected to the outbox.
-- Authentication/token lifecycle is not integrated with the transport.
 - Server change-feed events are not yet applied to a local project cache; therefore the client must not advance its pull cursor merely because it fetched a page.
 - Conflict resolution UI and manual retry controls remain open.
 - Browser persistence is not implemented.
-- End-to-end tests against a live API and real SQLite database remain open.
+- End-to-end tests against a live authenticated API and real SQLite database remain open.
 
 ## Validation
 
@@ -50,4 +53,4 @@ flutter analyze
 flutter test
 ```
 
-The SQLite tests use an in-memory database for repository behavior and a temporary file-backed database to verify persistence after close/reopen. CI results are the source of truth for acceptance.
+The SQLite tests use an in-memory database for repository behavior and a temporary file-backed database to verify persistence after close/reopen. CI results are the source of truth for acceptance. The access-token provider tests use a mock HTTP client to verify per-request token retrieval and fail-closed behavior.
