@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'project_change.dart';
+
 class SyncConflictException implements Exception {
   const SyncConflictException(this.details);
 
@@ -19,9 +21,6 @@ class UnauthenticatedSyncException implements Exception {
 }
 
 /// Supplies a current access token for each request.
-///
-/// Implementations own provider-specific refresh, secure persistence, and
-/// logout invalidation. The sync layer never caches credentials.
 abstract interface class AccessTokenProvider {
   Future<String?> getAccessToken();
 }
@@ -35,7 +34,14 @@ abstract interface class SyncTransport {
   });
 }
 
-class HttpSyncTransport implements SyncTransport {
+abstract interface class ProjectChangesTransport {
+  Future<ProjectChangesPage> fetchProjectChanges({
+    required int afterCursor,
+    int limit = 100,
+  });
+}
+
+class HttpSyncTransport implements SyncTransport, ProjectChangesTransport {
   HttpSyncTransport({
     required this.baseUri,
     required this.tokenProvider,
@@ -46,6 +52,17 @@ class HttpSyncTransport implements SyncTransport {
   final AccessTokenProvider tokenProvider;
   final http.Client _client;
 
+  Future<Map<String, String>> _authenticatedHeaders() async {
+    final accessToken = await tokenProvider.getAccessToken();
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      throw const UnauthenticatedSyncException();
+    }
+    return {
+      'authorization': 'Bearer ${accessToken.trim()}',
+      'content-type': 'application/json',
+    };
+  }
+
   @override
   Future<int> sendOperation({
     required String projectId,
@@ -53,20 +70,12 @@ class HttpSyncTransport implements SyncTransport {
     required int baseVersion,
     required Map<String, Object?> changes,
   }) async {
-    final accessToken = await tokenProvider.getAccessToken();
-    if (accessToken == null || accessToken.trim().isEmpty) {
-      throw const UnauthenticatedSyncException();
-    }
-
     final endpoint = baseUri.resolve(
       '/api/v1/sync/projects/$projectId/operations',
     );
     final response = await _client.post(
       endpoint,
-      headers: {
-        'authorization': 'Bearer ${accessToken.trim()}',
-        'content-type': 'application/json',
-      },
+      headers: await _authenticatedHeaders(),
       body: jsonEncode({
         'operation_id': operationId,
         'base_version': baseVersion,
@@ -93,6 +102,36 @@ class HttpSyncTransport implements SyncTransport {
       throw StateError('Sync response did not contain a project version.');
     }
     return decoded['project_version'] as int;
+  }
+
+  @override
+  Future<ProjectChangesPage> fetchProjectChanges({
+    required int afterCursor,
+    int limit = 100,
+  }) async {
+    if (afterCursor < 0 || limit < 1 || limit > 500) {
+      throw ArgumentError('Invalid project change-feed pagination arguments.');
+    }
+    final endpoint = baseUri.resolve('/api/v1/sync/projects/changes').replace(
+      queryParameters: {
+        'after_cursor': '$afterCursor',
+        'limit': '$limit',
+      },
+    );
+    final response = await _client.get(
+      endpoint,
+      headers: await _authenticatedHeaders(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        'Change-feed request failed with HTTP ${response.statusCode}.',
+      );
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Change-feed response must be a JSON object.');
+    }
+    return ProjectChangesPage.fromJson(decoded);
   }
 
   void close() => _client.close();
