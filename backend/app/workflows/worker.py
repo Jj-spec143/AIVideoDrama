@@ -7,6 +7,7 @@ from temporalio.worker import Worker
 
 from app.core.config import settings
 from app.workflows.activities import persist_episode_outline
+from app.workflows.media_assembly_activities import assemble_episode_media
 from app.workflows.story_generation import (
     EpisodeGenerationWorkflow,
     SeasonGenerationWorkflow,
@@ -20,7 +21,7 @@ async def run_worker() -> None:
         client,
         task_queue=settings.temporal_task_queue,
         workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
-        activities=[persist_episode_outline],
+        activities=[persist_episode_outline, assemble_episode_media],
     )
     await worker.run()
 
