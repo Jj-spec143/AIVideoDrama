@@ -385,4 +385,84 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+
+  test('later edits for a conflicted project remain queued', () async {
+    final (store, directory) = await createStore();
+    await store.cacheProject(
+      id: 'project-7',
+      title: 'Original',
+      serverVersion: 1,
+    );
+    final firstOperation = await store.queueProjectEdit(
+      projectId: 'project-7',
+      changes: {'title': 'First local edit'},
+    );
+    final secondOperation = await store.queueProjectEdit(
+      projectId: 'project-7',
+      changes: {'premise': 'Second local edit'},
+    );
+    var operationRequests = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/operations')) {
+        operationRequests += 1;
+        return http.Response(
+          jsonEncode({
+            'detail': {
+              'code': 'version_conflict',
+              'current_version': 2,
+              'server_project': {
+                'id': 'project-7',
+                'title': 'Server edit',
+                'premise': null,
+                'genre': null,
+                'status': 'draft',
+                'version': 2,
+              },
+            },
+          }),
+          409,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'changes': [
+            {
+              'cursor': 11,
+              'project_id': 'project-7',
+              'version': 2,
+              'snapshot': {
+                'id': 'project-7',
+                'title': 'Server edit',
+                'premise': null,
+                'genre': null,
+                'status': 'draft',
+                'version': 2,
+              },
+            }
+          ],
+          'next_cursor': 11,
+        }),
+        200,
+      );
+    });
+    final service = ProjectSyncService(
+      store: store,
+      baseUri: Uri.parse('https://sync.example.test'),
+      client: client,
+    );
+
+    final summary = await service.synchronize(accessToken: 'test-token');
+
+    expect(operationRequests, 1);
+    expect(summary.conflicts, 1);
+    expect(summary.cursor, 0);
+    expect(await store.getCursor(), 0);
+    expect((await store.conflictedOperations()).single.operationId, firstOperation);
+    expect((await store.pendingOperations()).single.operationId, secondOperation);
+
+    service.close();
+    await store.close();
+    await directory.delete(recursive: true);
+  });
+
 }
