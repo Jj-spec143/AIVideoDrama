@@ -14,6 +14,7 @@ from app.models.project import Project
 from app.models.project_sync import ProjectSyncOperation
 from app.services.project_sync import record_project_change
 from app.models.user import User
+from app.services.project_sync import project_snapshot, record_project_change
 from app.schemas.project_sync import (
     ProjectSyncChangesRead,
     ProjectSyncOperationRead,
@@ -90,7 +91,7 @@ async def apply_project_operation(
             detail={
                 "code": "version_conflict",
                 "current_version": project.version,
-                "server_project": _snapshot(project),
+                "server_project": project_snapshot(project),
             },
         )
 
