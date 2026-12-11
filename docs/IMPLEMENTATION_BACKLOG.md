@@ -103,7 +103,7 @@ Acceptance:
 - [x] **P0** Integrate OIDC-compatible bearer-token validation (RS256/JWKS, issuer, audience, and required claims).
 - [x] **P0** Implement local user profile provisioning and authenticated profile endpoint.
 - [ ] **P0** Complete client sign-in, secure token storage, refresh, and provider logout lifecycle.
-- [x] **P0** Implement project create/read operations.
+- [x] **P0** Implement project create/read/update/archive operations.
 - [x] **P0** Implement owner-scoped project update/archive.
 - [x] **P0** Implement project ownership and authorization on all current project endpoints.
 - [ ] **P0** Implement project membership and shared-project authorization.
@@ -113,7 +113,7 @@ Acceptance:
 - [ ] **P1** Add device registration.
 - [ ] **P1** Add project export/delete lifecycle.
 
-**Progress update (2026-12-11):** Added provider-neutral OIDC resource-server validation, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read routes. Added owner-scoped season and episode create/read/update endpoints, unique season and episode numbering, a 120-episode numbering limit, and a 180-second default episode target. Tests cover missing authentication, cross-user project isolation, duplicate numbering, invalid episode numbers, and audit event creation for resource mutations. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
+**Progress update (2026-12-11):** Added provider-neutral OIDC resource-server validation, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read/update/archive routes. Added owner-scoped season and episode create/read/update endpoints, unique season and episode numbering, a 120-episode numbering limit, and a 180-second default episode target. Tests cover missing authentication, cross-user project isolation, duplicate numbering, invalid episode numbers, and audit event creation for resource mutations. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
 
 **Exit criteria:** Authorized users can create project, season, and episode records, and cannot access another user's private project.
 
