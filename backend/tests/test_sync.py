@@ -124,7 +124,7 @@ async def test_offline_project_operation_is_idempotent_and_detects_conflicts() -
 async def test_project_change_feed_pages_and_is_owner_scoped() -> None:
     engine, test_sessions, override_session = await create_test_database()
     owner = await create_test_user(test_sessions, "feed-owner")
-    other_user = await create_test_user(test_sessions, "feed-other")
+    no_events_user = await create_test_user(test_sessions, "feed-no-events")
     active_user = owner
 
     async def override_current_user() -> User:
@@ -163,14 +163,14 @@ async def test_project_change_feed_pages_and_is_owner_scoped() -> None:
             assert second_page.json()["changes"][0]["event_type"] == "project.updated"
             assert second_page.json()["changes"][0]["changes"]["title"] == "Feed Story Updated"
 
-            active_user = other_user
+            active_user = no_events_user
             hidden = await client.get(
                 "/api/v1/sync/projects/changes",
                 params={"after_cursor": 0},
             )
             assert hidden.status_code == 200
             assert hidden.json()["changes"] == []
-            assert hidden.json()["next_cursor"] >= second_page.json()["next_cursor"]
+            assert hidden.json()["next_cursor"] == 0
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
