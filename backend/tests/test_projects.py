@@ -26,17 +26,34 @@ async def test_project_create_list_and_get() -> None:
 
     app.dependency_overrides[get_session] = override_session
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            created = await client.post("/api/v1/projects", json={"title": "The Last Signal", "premise": "A mystery drama", "genre": "Mystery"})
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            created = await client.post(
+                "/api/v1/projects",
+                json={
+                    "title": "The Last Signal",
+                    "premise": "A mystery drama",
+                    "genre": "Mystery",
+                },
+            )
             assert created.status_code == 201
             project = created.json()
             assert project["title"] == "The Last Signal"
             assert project["status"] == "draft"
+
             listed = await client.get("/api/v1/projects")
-            assert listed.status_code == 200 and len(listed.json()) == 1
+            assert listed.status_code == 200
+            assert len(listed.json()) == 1
+
             fetched = await client.get(f"/api/v1/projects/{project['id']}")
-            assert fetched.status_code == 200 and fetched.json()["id"] == project["id"]
-            missing = await client.get("/api/v1/projects/00000000-0000-0000-0000-000000000001")
+            assert fetched.status_code == 200
+            assert fetched.json()["id"] == project["id"]
+
+            missing = await client.get(
+                "/api/v1/projects/00000000-0000-0000-0000-000000000001"
+            )
             assert missing.status_code == 404
     finally:
         app.dependency_overrides.clear()
