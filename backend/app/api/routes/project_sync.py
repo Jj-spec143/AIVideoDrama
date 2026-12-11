@@ -11,8 +11,7 @@ from app.core.audit import record_audit_event
 from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.project import Project
-from app.models.project_sync import ProjectSyncOperation
-from app.services.project_sync import record_project_change
+from app.models.project_sync import ProjectSyncChange, ProjectSyncOperation
 from app.models.user import User
 from app.services.project_sync import project_snapshot, record_project_change
 from app.schemas.project_sync import (
