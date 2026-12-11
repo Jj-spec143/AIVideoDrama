@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, "feat/m03-temporal-ci-validation", "feat/m1-series-bible-workflow"]
+    branches: [main, "feat/m03-temporal-ci-validation", "feat/m1-series-bible-workflow", "feat/m1-series-bible-api"]
   pull_request:
 
 permissions:
