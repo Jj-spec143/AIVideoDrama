@@ -10,6 +10,7 @@ from app.core.audit import record_audit_event
 from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.project import Project
+from app.models.project_sync_event import ProjectSyncEvent
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectRead, ProjectUpdate
 
@@ -25,6 +26,14 @@ async def create_project(
     project = Project(**payload.model_dump(), owner_id=current_user.id)
     session.add(project)
     await session.flush()
+    session.add(
+        ProjectSyncEvent(
+            owner_id=current_user.id,
+            project_id=project.id,
+            project_version=project.version,
+            changes=payload.model_dump(exclude_none=True),
+        )
+    )
     record_audit_event(
         session,
         actor_user_id=current_user.id,
@@ -72,7 +81,6 @@ async def get_project(
     return project
 
 
-
 @router.patch("/{project_id}", response_model=ProjectRead)
 async def update_project(
     project_id: UUID,
@@ -93,6 +101,15 @@ async def update_project(
     for field, value in changes.items():
         setattr(project, field, value)
     if changes:
+        project.version += 1
+        session.add(
+            ProjectSyncEvent(
+                owner_id=current_user.id,
+                project_id=project.id,
+                project_version=project.version,
+                changes=changes,
+            )
+        )
         record_audit_event(
             session,
             actor_user_id=current_user.id,
@@ -100,7 +117,7 @@ async def update_project(
             action="project.updated",
             resource_type="project",
             resource_id=str(project.id),
-            details={"changed_fields": list(changes)},
+            details={"changed_fields": list(changes), "project_version": project.version},
         )
     await session.commit()
     await session.refresh(project)
@@ -122,7 +139,17 @@ async def archive_project(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    project.status = "archived"
+    if project.status != "archived":
+        project.status = "archived"
+        project.version += 1
+        session.add(
+            ProjectSyncEvent(
+                owner_id=current_user.id,
+                project_id=project.id,
+                project_version=project.version,
+                changes={"status": "archived"},
+            )
+        )
     record_audit_event(
         session,
         actor_user_id=current_user.id,
@@ -130,6 +157,7 @@ async def archive_project(
         action="project.archived",
         resource_type="project",
         resource_id=str(project.id),
+        details={"project_version": project.version},
     )
     await session.commit()
     await session.refresh(project)
