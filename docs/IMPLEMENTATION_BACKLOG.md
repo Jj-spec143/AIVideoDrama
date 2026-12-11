@@ -53,14 +53,16 @@ Acceptance:
 
 **Progress update (2026-12-11):** Added a first Temporal-backed M0.3 implementation slice on the feature branch: a season parent workflow, per-episode child workflows, activity retry policy, queryable progress, stable child workflow IDs, worker entrypoint, and PostgreSQL activity-result persistence with a unique workflow/activity key and conflict-safe insert. Added Temporal configuration, local development service, and migration 0006. The live integration test runs against a Temporal CLI development server and PostgreSQL in CI. Run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passes Ruff, unit tests, API Docker build, clean migrations, and the live workflow integration test. The integration test verifies parent/child execution, a progress query while an activity is blocked, retry after a committed database write, and exactly one persisted row per workflow/activity key.
 
-**Remaining M0.3 acceptance:** Worker-process termination/restart recovery and workflow cancellation still need dedicated integration tests. The operational comparison and final workflow-engine recommendation are also outstanding. Temporal remains a candidate, not an adopted production dependency. Keep M0.3 open until all acceptance criteria pass.
+**Progress update (2026-12-11):** Added heartbeat-based activity cancellation and a second live integration test that cancels a parent season workflow while its child activity is running. CI run [48783103808](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48783103808) passes both quality and PostgreSQL/Temporal integration jobs. Cancellation is now verified alongside parent/child execution, progress queries, transient retry, and idempotent database persistence.
+
+**Remaining M0.3 acceptance:** Worker-process termination/restart recovery and the operational comparison/final engine recommendation remain open. Temporal remains a candidate, not an adopted production dependency.
 
 Acceptance:
 - [ ] Workflow survives worker restart.
 - [x] Transient activity failure retries.
 - [x] Duplicate activity execution does not duplicate persisted output.
 - [x] Workflow can be queried.
-- [ ] Workflow can be cancelled and cancellation is observable.
+- [x] Workflow can be cancelled and cancellation is observable.
 - [ ] Operational complexity and recommendation are documented.
 
 ### M0.4 — Media assembly spike
