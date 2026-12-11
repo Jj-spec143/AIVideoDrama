@@ -56,9 +56,6 @@ Acceptance:
 **Known validation gap:** An attempted integration test using Temporal's time-skipping test server stalled in the hosted runner and was removed from the default CI suite rather than leaving a hanging/flaky test. Therefore the workflow definitions and database migration compile and pass the existing quality gates, but parent/child execution, retry behavior, query/cancellation, duplicate delivery, and worker-restart recovery are not yet proven end-to-end. M0.3 remains open. Next: establish a reproducible Temporal dev/test service, then add bounded integration tests for each acceptance criterion before adopting Temporal.
 
 
-**Progress update (2026-12-11):** Repository inspection confirms this spike is not implemented yet: the backend has no worker package, workflow-engine dependency, durable job model, or workflow service in the current foundation. Added [ADR-0004](adr/0004-workflow-orchestration-evaluation.md) to compare Temporal with a PostgreSQL-backed queue and Redis-backed queue. Temporal remains a candidate only; no engine is adopted. The next code task is a minimal parent/child workflow proof with restart recovery, transient retry, idempotent persisted output, query, and cancellation. M0.3 remains open until those behaviors pass automated integration tests and operational findings are recorded.
-
-
 Acceptance:
 - Workflow survives worker restart.
 - Transient activity failure retries.
