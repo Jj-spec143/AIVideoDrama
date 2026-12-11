@@ -82,7 +82,7 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-**Progress update (2026-12-11):** Initial scaffolding, FastAPI project endpoints, SQLAlchemy async persistence, an Alembic baseline migration, PostgreSQL Compose service, and database readiness endpoint have been committed. The GitHub Actions backend job continues to fail at the job level without exposing step-level logs, so the code has not been CI-verified. PostgreSQL startup, migration execution, and the end-to-end API path still require a local or hosted database validation. Do not treat this milestone as complete.
+**Progress update (2026-12-11):** The earlier GitHub Actions failures were pre-runner allocation failures (zero steps and no assigned runner). A minimal hosted-runner probe subsequently passed, confirming runner allocation recovered. Backend CI now passes dependency installation, Ruff lint, and pytest. A PostgreSQL 16 service job also successfully applied the baseline Alembic migration to a clean database and verified the current revision. M0.2 API/database validation is now complete for this foundation slice. M0.1 remains open until Flutter CI and target-platform builds are verified.
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
