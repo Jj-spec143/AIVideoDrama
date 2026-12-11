@@ -2,7 +2,10 @@
 
 import asyncio
 import os
+import subprocess
+import sys
 from datetime import timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -200,6 +203,123 @@ async def test_season_workflow_recovers_after_worker_shutdown() -> None:
             await first_worker.shutdown()
         if not first_worker_task.done():
             await asyncio.wait_for(first_worker_task, timeout=10)
+        async with SessionFactory() as session:
+            await session.execute(
+                delete(WorkflowActivityResult).where(
+                    WorkflowActivityResult.workflow_id == workflow_id
+                )
+            )
+            await session.commit()
+
+
+
+@pytest.mark.asyncio
+async def test_season_workflow_recovers_after_abrupt_worker_process_exit(
+    tmp_path: Path,
+) -> None:
+    client = await Client.connect(settings.temporal_address)
+    workflow_id = f"m03-process-kill-{uuid4()}"
+    task_queue = f"m03-process-kill-{uuid4()}"
+    marker = tmp_path / "activity-committed"
+    worker_env = os.environ.copy()
+    worker_env["M03_CRASH_MARKER"] = str(marker)
+    backend_dir = Path(__file__).resolve().parents[1]
+    worker_source = """
+import asyncio
+import os
+from pathlib import Path
+
+from temporalio import activity
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+from app.core.config import settings
+from app.workflows.activities import persist_episode_outline
+from app.workflows.story_generation import (
+    EpisodeGenerationWorkflow,
+    SeasonGenerationWorkflow,
+)
+
+@activity.defn(name="persist_episode_outline")
+async def persist_then_crash(command):
+    result = await persist_episode_outline(command)
+    marker = Path(os.environ["M03_CRASH_MARKER"])
+    if not marker.exists():
+        marker.write_text("database commit completed", encoding="utf-8")
+        os._exit(23)
+    return result
+
+async def main():
+    client = await Client.connect(settings.temporal_address)
+    worker = Worker(
+        client,
+        task_queue=os.environ["M03_TASK_QUEUE"],
+        workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
+        activities=[persist_then_crash],
+    )
+    await worker.run()
+
+asyncio.run(main())
+"""
+    worker_env["M03_TASK_QUEUE"] = task_queue
+    first_worker = subprocess.Popen(
+        [sys.executable, "-c", worker_source],
+        cwd=backend_dir,
+        env=worker_env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    second_worker: subprocess.Popen[str] | None = None
+    handle = await client.start_workflow(
+        SeasonGenerationWorkflow.run,
+        SeasonWork(workflow_id=workflow_id, episode_numbers=[1]),
+        id=workflow_id,
+        task_queue=task_queue,
+    )
+
+    try:
+        for _ in range(300):
+            if marker.exists():
+                break
+            if first_worker.poll() is not None:
+                stdout, stderr = first_worker.communicate()
+                raise AssertionError(
+                    f"First worker exited before committing: {stdout}\\n{stderr}"
+                )
+            await asyncio.sleep(0.1)
+
+        assert marker.exists(), "First worker did not reach the committed side effect"
+        await asyncio.to_thread(first_worker.wait, timeout=10)
+        assert first_worker.returncode == 23
+
+        second_worker = subprocess.Popen(
+            [sys.executable, "-c", worker_source],
+            cwd=backend_dir,
+            env=worker_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        result = await asyncio.wait_for(handle.result(), timeout=60)
+        assert result.completed == [1]
+        assert result.failed == []
+
+        async with SessionFactory() as session:
+            rows = await session.scalars(
+                select(WorkflowActivityResult).where(
+                    WorkflowActivityResult.workflow_id == workflow_id
+                )
+            )
+            persisted = list(rows)
+            assert len(persisted) == 1
+            assert persisted[0].activity_key == "episode:1:outline"
+
+    finally:
+        for process in (first_worker, second_worker):
+            if process is not None and process.poll() is None:
+                process.terminate()
+                await asyncio.to_thread(process.wait, timeout=10)
         async with SessionFactory() as session:
             await session.execute(
                 delete(WorkflowActivityResult).where(
