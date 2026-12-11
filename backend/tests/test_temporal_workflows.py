@@ -235,13 +235,14 @@ from temporalio.worker import Worker
 
 from app.core.config import settings
 from app.workflows.activities import persist_episode_outline
+from app.workflows.contracts import ActivityCommand, ActivityResult
 from app.workflows.story_generation import (
     EpisodeGenerationWorkflow,
     SeasonGenerationWorkflow,
 )
 
 @activity.defn(name="persist_episode_outline")
-async def persist_then_crash(command):
+async def persist_then_crash(command: ActivityCommand) -> ActivityResult:
     result = await persist_episode_outline(command)
     marker = Path(os.environ["M03_CRASH_MARKER"])
     if not marker.exists():
