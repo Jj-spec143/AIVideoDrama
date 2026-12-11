@@ -226,6 +226,95 @@ class OutboxStore {
     });
   }
 
+  /// Resolves the first queued conflict against a freshly fetched server snapshot.
+  /// Keeping local changes rebases the full project queue; keeping server state
+  /// discards only the conflicting operation and rebases later dependent edits.
+  Future<void> resolveProjectConflict({
+    required String ownerId,
+    required String projectId,
+    required LocalProjectSnapshot serverProject,
+    required bool keepLocalChanges,
+  }) async {
+    if (serverProject.ownerId != ownerId ||
+        serverProject.projectId != projectId ||
+        serverProject.serverVersion < 1) {
+      throw ArgumentError('Server snapshot does not match the conflict owner/project.');
+    }
+    await _database.transaction((transaction) async {
+      final queuedRows = await transaction.query(
+        'sync_outbox',
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+        orderBy: 'rowid ASC',
+      );
+      if (queuedRows.isEmpty) {
+        throw StateError('There is no pending operation to resolve.');
+      }
+      if (!keepLocalChanges) {
+        await transaction.delete(
+          'sync_outbox',
+          where: 'operation_id = ? AND owner_id = ?',
+          whereArgs: [queuedRows.first['operation_id'], ownerId],
+        );
+      }
+
+      final remainingRows = await transaction.query(
+        'sync_outbox',
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+        orderBy: 'rowid ASC',
+      );
+      var nextVersion = serverProject.serverVersion;
+      var localTitle = serverProject.title;
+      var localPremise = serverProject.premise;
+      var localGenre = serverProject.genre;
+      var localStatus = serverProject.status;
+      for (final row in remainingRows) {
+        final operation = OutboxOperation.fromRow(row);
+        await transaction.update(
+          'sync_outbox',
+          {'base_version': nextVersion, 'attempts': 0, 'last_error': null},
+          where: 'operation_id = ? AND owner_id = ?',
+          whereArgs: [operation.operationId, ownerId],
+        );
+        nextVersion++;
+        for (final entry in operation.changes.entries) {
+          switch (entry.key) {
+            case 'title':
+              if (entry.value is! String || (entry.value as String).isEmpty) {
+                throw const FormatException('Pending project title is invalid.');
+              }
+              localTitle = entry.value! as String;
+            case 'premise':
+              localPremise = _nullableString(operation.changes, 'premise');
+            case 'genre':
+              localGenre = _nullableString(operation.changes, 'genre');
+            case 'status':
+              if (entry.value is! String) {
+                throw const FormatException('Pending project status is invalid.');
+              }
+              localStatus = entry.value! as String;
+            default:
+              throw FormatException('Unsupported pending project field: ${entry.key}');
+          }
+        }
+      }
+      await transaction.update(
+        'local_projects',
+        {
+          'title': localTitle,
+          'premise': localPremise,
+          'genre': localGenre,
+          'status': localStatus,
+          'server_version': serverProject.serverVersion,
+          'updated_at': serverProject.updatedAt.toUtc().millisecondsSinceEpoch,
+        },
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+      );
+    });
+  }
+
   Future<int> cursorForOwner(String ownerId) async {
     final rows = await _database.query(
       'sync_cursors',
