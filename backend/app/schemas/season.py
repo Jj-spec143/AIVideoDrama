@@ -6,7 +6,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 SeasonStatus = Literal["planning", "in_progress", "completed", "archived"]
 
 
