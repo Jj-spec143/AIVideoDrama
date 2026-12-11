@@ -35,6 +35,8 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest
+      - name: Build API container
+        run: docker build -t ai-video-drama-api:test .
 
   postgres-migrations:
     needs: quality
