@@ -49,19 +49,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-      temporal:
-        image: temporalio/temporal:1.25.2
-        ports:
-          - 7233:7233
-        command:
-          - server
-          - start-dev
-          - --ip
-          - 0.0.0.0
-          - --port
-          - "7233"
-          - --ui-port
-          - "8233"
     defaults:
       run:
         working-directory: backend
@@ -82,6 +69,9 @@ jobs:
         run: alembic upgrade head
       - name: Verify current migration revision
         run: alembic current
+      - name: Start Temporal development server
+        run: |
+          docker run --detach --rm --name temporal-m03 -p 7233:7233 temporalio/temporal:1.25.2 server start-dev --ip 0.0.0.0 --port 7233 --ui-port 8233
       - name: Wait for Temporal development server
         run: |
           python - <<'PY'
