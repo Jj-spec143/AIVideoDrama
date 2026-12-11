@@ -88,22 +88,28 @@ class ProjectSyncService {
 
     final changesBody = _decodeObject(changesResponse.body);
     final changes = changesBody['changes'] as List<dynamic>;
+    var allChangesApplied = true;
     for (final rawChange in changes) {
       final change = Map<String, dynamic>.from(rawChange as Map);
       final snapshot = Map<String, Object?>.from(
         change['snapshot'] as Map<String, dynamic>,
       );
-      await store.applyServerSnapshot(snapshot);
+      final applied = await store.applyServerSnapshot(snapshot);
+      if (!applied) {
+        allChangesApplied = false;
+      }
     }
 
     final nextCursor = changesBody['next_cursor'] as int;
-    await store.setCursor(nextCursor);
+    if (allChangesApplied) {
+      await store.setCursor(nextCursor);
+    }
 
     return ProjectSyncSummary(
       appliedOperations: appliedOperations,
       conflicts: conflicts,
       receivedChanges: changes.length,
-      cursor: nextCursor,
+      cursor: allChangesApplied ? nextCursor : cursor,
     );
   }
 
