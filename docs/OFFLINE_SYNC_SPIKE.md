@@ -25,6 +25,10 @@ The M0.5 spike has a server-side change feed and a native-client durable outbox.
 - Acknowledged operations are deleted.
 - Failed operations retain retry count and last error.
 - Cursors are monotonic and isolated by account.
+- The authenticated change-feed transport requests bounded pages using the persisted owner cursor.
+- Change-feed entries are validated and applied to the local project cache in the same SQLite transaction that advances the cursor.
+- A failed page, invalid event, uncached prerequisite project, or concurrent cursor change rolls back both cache mutations and cursor advancement.
+- Incoming remote fields do not overwrite fields with pending local outbox edits; the server version still advances so the stale local operation is surfaced as a version conflict on push.
 - The replay runner sends operations through an HTTP transport with an injected access-token provider.
 - The token provider is queried for every request, allowing the application auth layer to supply a refreshed token without caching credentials in the sync transport.
 - Missing or blank tokens fail closed before a network request is sent.
@@ -38,10 +42,11 @@ The database adapter currently supports iOS, Android, macOS, Windows, and Linux.
 - Provider-specific sign-in, token refresh, secure token persistence, session restoration, and logout lifecycle are not implemented; the access-token provider is an integration seam only.
 - No connectivity observer or background retry scheduler is wired.
 - The home screen is not yet connected to the outbox.
-- Server change-feed events are not yet applied to a local project cache; therefore the client must not advance its pull cursor merely because it fetched a page.
+- Change-feed application currently requires the project-created event (or an existing cached snapshot) to establish the local record; a missing snapshot blocks the page and leaves its cursor unchanged.
 - Conflict resolution UI and manual retry controls remain open.
 - Browser persistence is not implemented.
 - End-to-end tests against a live authenticated API and real SQLite database remain open.
+- The sync runner is not yet wired to application lifecycle, connectivity events, or a user-visible refresh action.
 
 ## Validation
 
