@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -93,7 +94,8 @@ async def create_story_document(
         scope_key = f"episode:{episode.id}"
 
     try:
-        validated = DOCUMENT_SCHEMAS[payload.document_type].model_validate(payload.payload)
+        schema = cast(Any, DOCUMENT_SCHEMAS[payload.document_type])
+        validated = schema.model_validate(payload.payload)
     except ValidationError as exc:
         raise HTTPException(
             status_code=422,
