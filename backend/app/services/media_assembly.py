@@ -89,6 +89,10 @@ class FFmpegAssembler:
             detail = str(exc)
             if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
                 detail = exc.stderr[-3000:]
+            try:
+                (work_directory / "failure.log").write_text(detail, encoding="utf-8")
+            except OSError:
+                pass
             raise AssemblyError(
                 f"Episode assembly failed: {detail}. Diagnostics retained at "
                 f"{work_directory}",
