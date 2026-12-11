@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'outbox_operation.dart';
 import 'platform_database.dart';
+import 'local_project_snapshot.dart';
 
 class OutboxStore {
   OutboxStore(this._database);
@@ -33,11 +34,107 @@ class OutboxStore {
       ON sync_outbox(owner_id, created_at, operation_id)
     ''');
     await _database.execute('''
+      CREATE TABLE IF NOT EXISTS local_projects (
+        owner_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        server_version INTEGER NOT NULL CHECK (server_version > 0),
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (owner_id, project_id)
+      )
+    ''');
+    await _database.execute('''
       CREATE TABLE IF NOT EXISTS sync_cursors (
         owner_id TEXT PRIMARY KEY,
         cursor INTEGER NOT NULL CHECK (cursor >= 0)
       )
     ''');
+  }
+
+  Future<void> cacheProjectIfAbsent(LocalProjectSnapshot project) async {
+    await _database.insert(
+      'local_projects',
+      project.toRow(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<LocalProjectSnapshot?> projectForOwner(
+    String ownerId,
+    String projectId,
+  ) async {
+    final rows = await _database.query(
+      'local_projects',
+      where: 'owner_id = ? AND project_id = ?',
+      whereArgs: [ownerId, projectId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : LocalProjectSnapshot.fromRow(rows.single);
+  }
+
+  Future<OutboxOperation> editProjectOffline({
+    required String ownerId,
+    required String projectId,
+    required String operationId,
+    required String title,
+    required DateTime createdAt,
+  }) async {
+    return _database.transaction((transaction) async {
+      final existing = await transaction.query(
+        'sync_outbox',
+        where: 'operation_id = ?',
+        whereArgs: [operationId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final saved = OutboxOperation.fromRow(existing.single);
+        if (saved.ownerId != ownerId ||
+            saved.projectId != projectId ||
+            saved.changes['title'] != title) {
+          throw StateError('Operation ID was reused with a different payload.');
+        }
+        return saved;
+      }
+
+      final projects = await transaction.query(
+        'local_projects',
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+        limit: 1,
+      );
+      if (projects.isEmpty) {
+        throw StateError('Project must be cached before it can be edited offline.');
+      }
+      final project = LocalProjectSnapshot.fromRow(projects.single);
+      final pendingCount = Sqflite.firstIntValue(
+            await transaction.rawQuery(
+              'SELECT COUNT(*) FROM sync_outbox '
+              'WHERE owner_id = ? AND project_id = ?',
+              [ownerId, projectId],
+            ),
+          ) ??
+          0;
+      final operation = OutboxOperation(
+        operationId: operationId,
+        ownerId: ownerId,
+        projectId: projectId,
+        baseVersion: project.serverVersion + pendingCount,
+        changes: {'title': title},
+        createdAt: createdAt,
+      );
+
+      await transaction.update(
+        'local_projects',
+        {
+          'title': title,
+          'updated_at': createdAt.toUtc().millisecondsSinceEpoch,
+        },
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+      );
+      await transaction.insert('sync_outbox', operation.toRow());
+      return operation;
+    });
   }
 
   Future<void> enqueue(OutboxOperation operation) async {
@@ -83,12 +180,31 @@ class OutboxStore {
     );
   }
 
-  Future<void> acknowledge(String operationId) async {
-    await _database.delete(
-      'sync_outbox',
-      where: 'operation_id = ?',
-      whereArgs: [operationId],
-    );
+  Future<void> acknowledge(
+    String operationId, {
+    int? projectVersion,
+  }) async {
+    await _database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'sync_outbox',
+        where: 'operation_id = ?',
+        whereArgs: [operationId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty && projectVersion != null) {
+        final operation = OutboxOperation.fromRow(rows.single);
+        await transaction.rawUpdate(
+          'UPDATE local_projects SET server_version = '
+          'MAX(server_version, ?) WHERE owner_id = ? AND project_id = ?',
+          [projectVersion, operation.ownerId, operation.projectId],
+        );
+      }
+      await transaction.delete(
+        'sync_outbox',
+        where: 'operation_id = ?',
+        whereArgs: [operationId],
+      );
+    });
   }
 
   Future<int> cursorForOwner(String ownerId) async {
