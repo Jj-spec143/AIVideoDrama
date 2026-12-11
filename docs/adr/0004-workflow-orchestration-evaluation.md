@@ -65,6 +65,12 @@ If Temporal fails the operational or recovery criteria, compare a maintained Pos
 - Provider selection and paid provider integration remain separate decisions.
 - The production engine choice must be recorded in a superseding accepted ADR after evidence is collected.
 
+## M0.3 implementation evidence (in progress)
+
+The feature branch contains a Temporal parent/child workflow, a worker entrypoint, an idempotent PostgreSQL activity-result operation, and a bounded live integration test. The integration test runs only in the CI job that provisions both PostgreSQL and a Temporal development service. It checks parent/child execution, a progress query while an activity is blocked, a transient failure after a committed database write, retry, and one persisted row per workflow/activity key.
+
+This evidence does not yet satisfy the full ADR: worker-process restart recovery and workflow cancellation still require dedicated integration coverage, and operational trade-offs have not yet been measured. Keep the ADR proposed until all acceptance items pass.
+
 ## Acceptance checklist
 
 - [ ] Parent workflow starts and creates child activities.
