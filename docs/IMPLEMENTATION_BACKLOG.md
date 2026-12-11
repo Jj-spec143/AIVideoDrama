@@ -1,6 +1,6 @@
 # AI Drama Studio — Implementation Backlog
 
-> **Status:** Proposed backlog  
+> **Status:** Active — project-foundation milestone partially implemented  
 > **Version:** 1.0  
 > **Parent documents:** [Roadmap](ROADMAP.md) · [Technical Master Specification](TECHNICAL_SPEC.md)
 
@@ -82,14 +82,16 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-- [ ] **P0** Create monorepo folder structure from the technical specification.
-- [ ] **P0** Add development setup instructions and environment variable examples.
+**Progress update (2026-12-11):** Initial scaffolding has been committed. The Flutter and backend CI workflows have been added; the first backend run failed before exposing step-level logs, so the cause remains unresolved. The Flutter workflow was still queued at the time of this update. Do not treat the milestone as complete until CI is green and the remaining infrastructure items are implemented.
+
+- [x] **P0** Create initial monorepo folder structure from the technical specification.
+- [x] **P0** Add development setup instructions and environment variable examples.
 - [ ] **P0** Add formatting, linting, and static type checks.
 - [ ] **P0** Add CI workflow for tests and security scanning.
-- [ ] **P0** Add FastAPI application skeleton.
+- [x] **P0** Add FastAPI application skeleton.
 - [ ] **P0** Add PostgreSQL connection and migration tooling.
 - [ ] **P0** Add structured logging and request IDs.
-- [ ] **P0** Add health/readiness endpoints.
+- [x] **P0** Add initial liveness endpoint (database-backed readiness remains outstanding).
 - [ ] **P0** Add mock AI provider interface.
 - [ ] **P1** Add Docker Compose local environment.
 - [ ] **P1** Add ADR template and initial decision records.
