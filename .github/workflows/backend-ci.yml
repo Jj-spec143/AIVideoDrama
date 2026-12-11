@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/m03-temporal-ci-validation']
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
