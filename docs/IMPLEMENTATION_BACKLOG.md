@@ -86,8 +86,10 @@ Acceptance:
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
-- [ ] **P0** Add formatting and static type checks.\n- [x] **P0** Add Ruff linting and run it in backend CI.
-- [ ] **P0** Add CI workflow for tests and security scanning.
+- [ ] **P0** Add formatting and static type checks.
+- [x] **P0** Add Ruff linting and run it in backend CI.
+- [x] **P0** Add CI workflow for backend and Flutter tests.
+- [ ] **P0** Add automated security scanning.
 - [x] **P0** Add FastAPI application skeleton.
 - [x] **P0** Add PostgreSQL connection and Alembic migration tooling; clean-database migration is verified in CI.
 - [ ] **P0** Add structured logging and request IDs.
