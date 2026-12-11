@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as path;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:ai_video_drama/sync/outbox_operation.dart';
@@ -67,6 +70,30 @@ void main() {
 
     await store.acknowledge('op-1');
     expect(await store.pendingForOwner('user-1'), isEmpty);
+  });
+
+  test('queued operations and cursors survive database reopen', () async {
+    final directory = await Directory.systemTemp.createTemp('drama-outbox-');
+    final databasePath = path.join(directory.path, 'outbox.sqlite');
+    try {
+      final firstDatabase =
+          await databaseFactoryFfi.openDatabase(databasePath);
+      final firstStore = OutboxStore(firstDatabase);
+      await firstStore.initialize();
+      await firstStore.enqueue(operation());
+      await firstStore.saveCursor('user-1', 18);
+      await firstStore.close();
+
+      final reopenedDatabase =
+          await databaseFactoryFfi.openDatabase(databasePath);
+      final reopenedStore = OutboxStore(reopenedDatabase);
+      await reopenedStore.initialize();
+      expect(await reopenedStore.pendingForOwner('user-1'), hasLength(1));
+      expect(await reopenedStore.cursorForOwner('user-1'), 18);
+      await reopenedStore.close();
+    } finally {
+      await directory.delete(recursive: true);
+    }
   });
 
   test('sync cursor is persisted per owner and never moves backwards', () async {
