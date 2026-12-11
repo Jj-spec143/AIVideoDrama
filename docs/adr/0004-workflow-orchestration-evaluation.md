@@ -1,0 +1,77 @@
+# ADR-0004: Durable workflow orchestration evaluation
+
+- **Status:** Proposed — M0.3 spike required before adoption
+- **Date:** 2026-12-11
+- **Decision owners:** Project maintainers
+
+## Context
+
+The story-generation service can produce a series bible, season arc plan, episode outlines, and scripts, but it is currently an in-process service. It is not connected to a durable worker, job record, or API command. A process restart would therefore lose in-flight orchestration state.
+
+The roadmap requires a sample workflow with child activities that survives worker restart, retries transient failures, prevents duplicate persisted output, can be queried and cancelled, and has documented operational trade-offs. The technical specification identifies Temporal as a candidate, not an approved dependency.
+
+## Options
+
+### Temporal
+
+Advantages:
+- Durable workflow history and replay across worker restarts.
+- Native workflow timers, signals, queries, cancellation, retries, and child workflows.
+- A natural fit for parent-season and child-episode orchestration.
+- Keeps long-running workflow state out of ad hoc API process memory.
+
+Costs and risks:
+- Requires a Temporal service deployment and operational ownership.
+- Adds SDK concepts, workflow determinism constraints, worker lifecycle, and versioning practices.
+- Local development and CI need a reproducible Temporal test environment.
+- Persisted side effects still require application-level idempotency.
+
+### PostgreSQL-backed task queue
+
+Advantages:
+- Reuses the existing PostgreSQL service and SQLAlchemy stack.
+- Lower initial infrastructure footprint.
+- Straightforward to inspect job rows and integrate with current domain records.
+
+Costs and risks:
+- The project must own lease expiry, heartbeats, scheduling, retry backoff, cancellation races, worker recovery, queue fairness, and workflow versioning.
+- Parent/child orchestration and long-lived timers become custom application code.
+- A home-grown queue can appear simple initially but creates a durable orchestration subsystem to maintain.
+
+### Redis-backed queue
+
+Advantages:
+- Familiar worker/queue ecosystem and fast transient coordination.
+
+Costs and risks:
+- Adds Redis operations and persistence/HA decisions.
+- A basic queue does not by itself provide the workflow history, query, cancellation, and deterministic recovery required by this roadmap.
+- Durable behavior still depends on the selected queue framework and configuration.
+
+## Proposed direction
+
+Run the M0.3 spike against Temporal before selecting a production workflow engine. Do not add a custom PostgreSQL or Redis queue as a shortcut, and do not mark Temporal adopted until the acceptance tests and operational review pass.
+
+The spike should implement one parent workflow and at least two child activities using deterministic fixture inputs. Persist activity outputs through an idempotent application-side operation keyed by workflow/activity identity. Exercise worker termination and restart, a transient activity failure, duplicate activity delivery, workflow query, and cancellation. Record local-development and CI setup effort, service resource requirements, observability, deployment/upgrade burden, and developer ergonomics.
+
+If Temporal fails the operational or recovery criteria, compare a maintained PostgreSQL-backed workflow library against the same acceptance suite. Do not compare only enqueue/execute throughput; recovery semantics are mandatory.
+
+## Consequences
+
+- M0.3 remains open until the spike passes all acceptance criteria.
+- The existing text-generation service remains provider-neutral and independent of the workflow SDK.
+- API handlers should eventually start/query/cancel workflow executions rather than execute season generation inline.
+- Activity side effects must be idempotent even when workflow orchestration provides durable execution.
+- Provider selection and paid provider integration remain separate decisions.
+- The production engine choice must be recorded in a superseding accepted ADR after evidence is collected.
+
+## Acceptance checklist
+
+- [ ] Parent workflow starts and creates child activities.
+- [ ] Workflow state survives worker process termination and restart.
+- [ ] Transient activity failure retries according to a documented policy.
+- [ ] Re-delivered activity does not duplicate persisted output.
+- [ ] Workflow state and progress can be queried.
+- [ ] Workflow can be cancelled and cancellation is observable.
+- [ ] Automated integration test exercises recovery and idempotency.
+- [ ] Operational comparison and final engine recommendation are documented.
