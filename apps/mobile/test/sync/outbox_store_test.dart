@@ -186,7 +186,7 @@ void main() {
       ),
     );
     await store.enqueue(operation(id: 'conflict', version: 1));
-    await store.enqueue(operation(id: 'later', version: 2));
+    await store.enqueue(operation(id: 'later', version: 2, title: 'later'));
 
     await store.resolveProjectConflict(
       ownerId: 'user-1',
