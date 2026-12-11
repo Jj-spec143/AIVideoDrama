@@ -20,7 +20,6 @@ from app.workflows.story_generation import (
     SeasonGenerationWorkflow,
 )
 
-
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
     reason="requires PostgreSQL and Temporal integration services",
