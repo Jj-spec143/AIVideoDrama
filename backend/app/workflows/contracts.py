@@ -21,7 +21,7 @@ class ActivityCommand:
 class ActivityResult:
     workflow_id: str
     activity_key: str
-    result: dict[str, object]
+    result: dict[str, Any]
 
 
 @dataclass(frozen=True)
