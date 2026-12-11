@@ -8,4 +8,4 @@ from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.models.workflow_activity_result import WorkflowActivityResult
 
-__all__ = ["AuditEvent", "Episode", "Project", "Season", "StoryDocument", "User", "WorkflowActivityResult"]
+__all__ = [\n    "AuditEvent",\n    "Episode",\n    "Project",\n    "Season",\n    "StoryDocument",\n    "User",\n    "WorkflowActivityResult",\n]
