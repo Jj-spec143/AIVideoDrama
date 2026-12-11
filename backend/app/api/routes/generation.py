@@ -17,6 +17,7 @@ from app.models.project import Project
 from app.models.user import User
 from app.schemas.generation import (
     SeriesBibleGenerationAccepted,
+    SeriesBibleGenerationProgressResponse,
     SeriesBibleGenerationRequest,
 )
 from app.workflows.contracts import SeriesBibleGenerationCommand
@@ -81,4 +82,45 @@ async def start_series_bible_generation(
         workflow_id=workflow_id,
         version=payload.version,
         status=result_status,
+    )
+
+
+
+@router.get(
+    "/series-bible/{request_id}",
+    response_model=SeriesBibleGenerationProgressResponse,
+)
+async def get_series_bible_generation_progress(
+    project_id: UUID,
+    request_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+    temporal_client: Client = Depends(get_temporal_client),
+) -> SeriesBibleGenerationProgressResponse:
+    project = await session.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.owner_id == current_user.id,
+        )
+    )
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+
+    workflow_id = f"series-bible-{project.id}-{request_id}"
+    handle = temporal_client.get_workflow_handle(workflow_id)
+    try:
+        progress = await handle.query(SeriesBibleGenerationWorkflow.progress)
+    except RPCError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Temporal workflow status is unavailable",
+        ) from exc
+
+    return SeriesBibleGenerationProgressResponse(
+        workflow_id=progress.workflow_id,
+        status=progress.status,
+        document_id=progress.document_id,
     )
