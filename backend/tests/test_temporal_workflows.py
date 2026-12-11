@@ -3,7 +3,6 @@
 import asyncio
 import os
 from datetime import timedelta
-from datetime import timedelta
 from uuid import uuid4
 
 import pytest
