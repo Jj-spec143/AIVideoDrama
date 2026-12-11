@@ -3,6 +3,7 @@
 import asyncio
 import os
 from datetime import timedelta
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -203,3 +204,60 @@ async def test_season_workflow_recovers_after_worker_shutdown() -> None:
                 )
             )
             await session.commit()
+
+@pytest.mark.asyncio
+async def test_season_workflow_resumes_after_worker_restart() -> None:
+    client = await Client.connect(settings.temporal_address)
+    workflow_id = f"m03-restart-{uuid4()}"
+    task_queue = f"m03-restart-{uuid4()}"
+    workflows = [SeasonGenerationWorkflow, EpisodeGenerationWorkflow]
+
+    first_worker = Worker(
+        client,
+        task_queue=task_queue,
+        workflows=workflows,
+        graceful_shutdown_timeout=timedelta(seconds=1),
+    )
+    first_worker_task = asyncio.create_task(first_worker.run())
+    handle = await client.start_workflow(
+        SeasonGenerationWorkflow.run,
+        SeasonWork(workflow_id=workflow_id, episode_numbers=[1]),
+        id=workflow_id,
+        task_queue=task_queue,
+    )
+
+    try:
+        progress = await asyncio.wait_for(
+            handle.query(SeasonGenerationWorkflow.progress),
+            timeout=20,
+        )
+        assert progress.total == 1
+        assert progress.completed == []
+    finally:
+        await first_worker.shutdown()
+        await asyncio.wait_for(first_worker_task, timeout=15)
+
+    async with Worker(
+        client,
+        task_queue=task_queue,
+        workflows=workflows,
+        activities=[persist_episode_outline],
+    ):
+        result = await asyncio.wait_for(handle.result(), timeout=30)
+
+    assert result.completed == [1]
+    async with SessionFactory() as session:
+        rows = await session.scalars(
+            select(WorkflowActivityResult).where(
+                WorkflowActivityResult.workflow_id == workflow_id
+            )
+        )
+        persisted = list(rows)
+        assert len(persisted) == 1
+        await session.execute(
+            delete(WorkflowActivityResult).where(
+                WorkflowActivityResult.workflow_id == workflow_id
+            )
+        )
+        await session.commit()
+
