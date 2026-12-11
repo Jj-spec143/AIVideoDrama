@@ -2,7 +2,12 @@
 
 import pytest
 
-from app.workflows.contracts import ActivityCommand, EpisodeWork, SeasonWork
+from app.workflows.contracts import (
+    ActivityCommand,
+    EpisodeWork,
+    SeasonWork,
+    validate_episode_numbers,
+)
 
 
 def test_episode_activity_key_is_stable() -> None:
@@ -20,20 +25,12 @@ def test_episode_activity_key_is_stable() -> None:
     assert first == second
 
 
-@pytest.mark.parametrize(
-    "numbers",
-    [[], [1, 1], [0], [121]],
-)
+@pytest.mark.parametrize("numbers", [[], [1, 1], [0], [121]])
 def test_season_work_rejects_invalid_episode_sets(numbers: list[int]) -> None:
-    # The workflow validates these before scheduling any child workflow.
     with pytest.raises(ValueError):
-        _validate_episode_numbers(SeasonWork("season-1", numbers))
+        validate_episode_numbers(numbers)
 
 
-def _validate_episode_numbers(work: SeasonWork) -> None:
-    if not work.episode_numbers:
-        raise ValueError("At least one episode is required")
-    if len(set(work.episode_numbers)) != len(work.episode_numbers):
-        raise ValueError("Episode numbers must be unique")
-    if any(number < 1 or number > 120 for number in work.episode_numbers):
-        raise ValueError("Episode numbers must be between 1 and 120")
+def test_season_work_accepts_valid_episode_selection() -> None:
+    work = SeasonWork("season-1", [1, 4, 120])
+    validate_episode_numbers(work.episode_numbers)
