@@ -9,7 +9,6 @@ from pydantic import BaseModel, ValidationError
 from app.schemas.generation import SeasonArc, SeasonArcPlan
 from app.schemas.story import (
     DialogueLine,
-    EpisodeOutline,
     EpisodeScript,
     ScriptScene,
     SeriesBible,
