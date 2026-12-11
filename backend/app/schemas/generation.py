@@ -62,3 +62,10 @@ class SeriesBibleGenerationAccepted(StorySchema):
     workflow_id: str
     version: int
     status: Literal["started", "already_started"]
+
+
+
+class SeriesBibleGenerationProgressResponse(StorySchema):
+    workflow_id: str
+    status: str
+    document_id: str | None = None
