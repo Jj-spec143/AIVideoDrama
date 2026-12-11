@@ -74,6 +74,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/aivideodrama
       TEMPORAL_ADDRESS: localhost:7233
+      RUN_TEMPORAL_INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
