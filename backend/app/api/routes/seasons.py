@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_event
 from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.episode import Episode
@@ -87,6 +88,16 @@ async def create_season(
     season = Season(project_id=project_id, **payload.model_dump())
     session.add(season)
     try:
+        await session.flush()
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=project_id,
+            action="season.created",
+            resource_type="season",
+            resource_id=str(season.id),
+            details={"season_number": season.season_number},
+        )
         await session.commit()
     except IntegrityError:
         await session.rollback()
@@ -130,8 +141,19 @@ async def update_season(
     current_user: User = Depends(get_current_user),
 ) -> Season:
     season = await _owned_season(season_id, current_user.id, session)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    for field, value in changes.items():
         setattr(season, field, value)
+    if changes:
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=season.project_id,
+            action="season.updated",
+            resource_type="season",
+            resource_id=str(season.id),
+            details={"changed_fields": list(changes)},
+        )
     await session.commit()
     await session.refresh(season)
     return season
@@ -148,10 +170,23 @@ async def create_episode(
     session: AsyncSession = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ) -> Episode:
-    await _owned_season(season_id, current_user.id, session)
+    season = await _owned_season(season_id, current_user.id, session)
     episode = Episode(season_id=season_id, **payload.model_dump())
     session.add(episode)
     try:
+        await session.flush()
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=season.project_id,
+            action="episode.created",
+            resource_type="episode",
+            resource_id=str(episode.id),
+            details={
+                "season_number": season.season_number,
+                "episode_number": episode.episode_number,
+            },
+        )
         await session.commit()
     except IntegrityError:
         await session.rollback()
@@ -195,8 +230,20 @@ async def update_episode(
     current_user: User = Depends(get_current_user),
 ) -> Episode:
     episode = await _owned_episode(episode_id, current_user.id, session)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    season = await _owned_season(episode.season_id, current_user.id, session)
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    for field, value in changes.items():
         setattr(episode, field, value)
+    if changes:
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=season.project_id,
+            action="episode.updated",
+            resource_type="episode",
+            resource_id=str(episode.id),
+            details={"changed_fields": list(changes)},
+        )
     await session.commit()
     await session.refresh(episode)
     return episode
