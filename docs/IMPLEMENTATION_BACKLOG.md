@@ -104,7 +104,6 @@ Acceptance:
 - [x] **P0** Implement local user profile provisioning and authenticated profile endpoint.
 - [ ] **P0** Complete client sign-in, secure token storage, refresh, and provider logout lifecycle.
 - [x] **P0** Implement project create/read/update/archive operations.
-- [x] **P0** Implement owner-scoped project update/archive.
 - [x] **P0** Implement project ownership and authorization on all current project endpoints.
 - [ ] **P0** Implement project membership and shared-project authorization.
 - [x] **P0** Implement season create/read/update.
