@@ -6,5 +6,6 @@ from app.models.project import Project
 from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
+from app.models.workflow_activity_result import WorkflowActivityResult
 
 __all__ = ["AuditEvent", "Episode", "Project", "Season", "StoryDocument", "User"]
