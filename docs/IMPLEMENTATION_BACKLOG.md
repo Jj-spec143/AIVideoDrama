@@ -80,13 +80,15 @@ Acceptance:
 
 ### M0.5 — Offline sync spike
 **Priority:** P1  
-**Deliverable:** One project metadata record can be edited offline and synchronized.
+**Deliverable:** One project metadata record can be edited offline and synchronized through a durable local outbox and versioned API.
+
+**Progress update (2026-12-11):** Added project optimistic versions, idempotent operation IDs with payload-hash verification, owner-scoped sync endpoints, a versioned change feed with resumable integer cursors, and migration 0007. Normal online project create/update/archive mutations now also advance the version and append snapshots, so stale offline edits conflict rather than overwrite newer online changes. Added Flutter SQLite storage for cached project metadata, an ordered outbox, conflict snapshots, and persisted cursor state, plus an authenticated sync service. The client preserves local edits during refresh, does not downgrade newer cached versions, holds the cursor when a snapshot is blocked by a local conflict, and stops replaying later operations for a project after an earlier operation conflicts. Tests cover outbox persistence after close/reopen, sequential base versions, idempotent acknowledgement and server replay, online/offline version conflicts, ownership, cursor persistence, interruption recovery, and dependent-operation ordering. Backend CI run [48797270717](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48797270717) and Flutter CI run [48797270662](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48797270662) both pass. This is a technical sync slice; the app's project screens are not yet wired to the sync service, and web-specific local storage remains to be validated.
 
 Acceptance:
-- Local outbox persists through app restart.
-- Replayed operations are idempotent.
-- Version conflict is surfaced without silent overwrite.
-- Sync cursor resumes after interruption.
+- [x] Local outbox persists through app restart.
+- [x] Replayed operations are idempotent.
+- [x] Version conflict is surfaced without silent overwrite.
+- [x] Sync cursor resumes after interruption.
 
 ---
 

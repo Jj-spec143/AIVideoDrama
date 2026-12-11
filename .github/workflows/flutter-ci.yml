@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/m05-offline-project-sync"]
     paths:
       - "apps/mobile/**"
       - ".github/workflows/flutter-ci.yml"
