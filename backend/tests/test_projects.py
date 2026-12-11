@@ -72,6 +72,17 @@ async def test_project_create_list_and_get() -> None:
             assert fetched.status_code == 200
             assert fetched.json()["id"] == project["id"]
 
+            updated = await client.patch(
+                f"/api/v1/projects/{project['id']}",
+                json={"title": "The Last Signal — Revised"},
+            )
+            assert updated.status_code == 200
+            assert updated.json()["title"] == "The Last Signal — Revised"
+
+            archived = await client.post(f"/api/v1/projects/{project['id']}/archive")
+            assert archived.status_code == 200
+            assert archived.json()["status"] == "archived"
+
             missing = await client.get(
                 "/api/v1/projects/00000000-0000-0000-0000-000000000001"
             )
