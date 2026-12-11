@@ -6,14 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from app.workflows.contracts import MediaAssemblyCommand
-from app.workflows.media_assembly_activities import assemble_episode_media
-
 from app.services.media_assembly import (
     AssemblyError,
     EpisodeAssemblyManifest,
     FFmpegAssembler,
 )
+from app.workflows.contracts import MediaAssemblyCommand
+from app.workflows.media_assembly_activities import assemble_episode_media
 
 
 @pytest.fixture
