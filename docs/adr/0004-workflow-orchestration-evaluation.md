@@ -67,17 +67,17 @@ If Temporal fails the operational or recovery criteria, compare a maintained Pos
 
 ## M0.3 implementation evidence (in progress)
 
-The feature branch contains a Temporal parent/child workflow, a worker entrypoint, an idempotent PostgreSQL activity-result operation, and a bounded live integration test. The integration test runs only in the CI job that provisions both PostgreSQL and a Temporal development service. It checks parent/child execution, a progress query while an activity is blocked, a transient failure after a committed database write, retry, and one persisted row per workflow/activity key.
+The feature branch contains a Temporal parent/child workflow, a worker entrypoint, an idempotent PostgreSQL activity-result operation, and a live integration test against the Temporal CLI development server plus PostgreSQL. CI run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passed Ruff, unit tests, API container build, clean database migrations, and the live integration test. The test verifies parent/child execution, a progress query while an activity is blocked, a transient failure after the database write commits, retry, and one persisted row per workflow/activity key.
 
-This evidence does not yet satisfy the full ADR: worker-process restart recovery and workflow cancellation still require dedicated integration coverage, and operational trade-offs have not yet been measured. Keep the ADR proposed until all acceptance items pass.
+Worker-process restart recovery and workflow cancellation still require dedicated integration coverage. Operational trade-offs have not yet been measured. Temporal remains a candidate; keep this ADR proposed until all acceptance items pass.
 
 ## Acceptance checklist
 
-- [ ] Parent workflow starts and creates child activities.
+- [x] Parent workflow starts and creates child activities.
 - [ ] Workflow state survives worker process termination and restart.
-- [ ] Transient activity failure retries according to a documented policy.
-- [ ] Re-delivered activity does not duplicate persisted output.
-- [ ] Workflow state and progress can be queried.
+- [x] Transient activity failure retries according to a documented policy.
+- [x] Re-delivered activity does not duplicate persisted output.
+- [x] Workflow state and progress can be queried.
 - [ ] Workflow can be cancelled and cancellation is observable.
 - [ ] Automated integration test exercises recovery and idempotency.
 - [ ] Operational comparison and final engine recommendation are documented.
