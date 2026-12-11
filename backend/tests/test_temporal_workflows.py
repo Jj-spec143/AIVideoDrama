@@ -1,7 +1,6 @@
 """Temporal integration test for parent/child execution and activity retries."""
 
 from temporalio import activity
-from temporalio.client import WorkflowExecutionStatus
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
@@ -23,8 +22,6 @@ async def test_season_workflow_runs_children_and_retries_transient_activity() ->
     async def persist_fixture(command: ActivityCommand) -> ActivityResult:
         count = attempts.get(command.activity_key, 0) + 1
         attempts[command.activity_key] = count
-        if command.episode_number if False else False:
-            raise AssertionError("unreachable")
         if command.activity_key == "episode:2:outline" and count == 1:
             raise RuntimeError("simulated transient provider outage")
         return ActivityResult(
