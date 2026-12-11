@@ -93,3 +93,39 @@ async def test_season_workflow_retries_and_persists_idempotently() -> None:
             )
         )
         await session.commit()
+
+@pytest.mark.asyncio
+async def test_season_workflow_can_be_cancelled() -> None:
+    client = await Client.connect(settings.temporal_address)
+    workflow_id = f"m03-cancel-{uuid4()}"
+    task_queue = f"m03-cancel-{uuid4()}"
+    activity_started = asyncio.Event()
+
+    @activity.defn(name="persist_episode_outline")
+    async def heartbeat_until_cancelled(command: ActivityCommand) -> ActivityResult:
+        activity_started.set()
+        while True:
+            activity.heartbeat({"activity_key": command.activity_key})
+            await asyncio.sleep(0.1)
+
+    async with Worker(
+        client,
+        task_queue=task_queue,
+        workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
+        activities=[heartbeat_until_cancelled],
+    ):
+        handle = await client.start_workflow(
+            SeasonGenerationWorkflow.run,
+            SeasonWork(workflow_id=workflow_id, episode_numbers=[1]),
+            id=workflow_id,
+            task_queue=task_queue,
+        )
+        await asyncio.wait_for(activity_started.wait(), timeout=20)
+        await handle.cancel()
+
+        with pytest.raises(Exception):
+            await asyncio.wait_for(handle.result(), timeout=15)
+
+        description = await handle.describe()
+        assert description.status.name == "CANCELED"
+
