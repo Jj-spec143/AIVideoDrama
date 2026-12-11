@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit_event
 from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.project import Project
@@ -23,6 +24,15 @@ async def create_project(
 ) -> Project:
     project = Project(**payload.model_dump(), owner_id=current_user.id)
     session.add(project)
+    await session.flush()
+    record_audit_event(
+        session,
+        actor_user_id=current_user.id,
+        project_id=project.id,
+        action="project.created",
+        resource_type="project",
+        resource_id=str(project.id),
+    )
     await session.commit()
     await session.refresh(project)
     return project
@@ -79,8 +89,19 @@ async def update_project(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    for field, value in changes.items():
         setattr(project, field, value)
+    if changes:
+        record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            project_id=project.id,
+            action="project.updated",
+            resource_type="project",
+            resource_id=str(project.id),
+            details={"changed_fields": list(changes)},
+        )
     await session.commit()
     await session.refresh(project)
     return project
@@ -102,6 +123,14 @@ async def archive_project(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
     project.status = "archived"
+    record_audit_event(
+        session,
+        actor_user_id=current_user.id,
+        project_id=project.id,
+        action="project.archived",
+        resource_type="project",
+        resource_id=str(project.id),
+    )
     await session.commit()
     await session.refresh(project)
     return project
