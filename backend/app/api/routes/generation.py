@@ -1,5 +1,6 @@
 """Owner-scoped API commands for durable story-generation workflows."""
 
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -68,7 +69,7 @@ async def start_series_bible_generation(
             task_queue=settings.temporal_task_queue,
             id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
         )
-        result_status = "started"
+        result_status: Literal["started", "already_started"] = "started"
     except WorkflowAlreadyStartedError:
         result_status = "already_started"
     except RPCError as exc:
