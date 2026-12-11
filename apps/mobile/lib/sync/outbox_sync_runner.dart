@@ -35,13 +35,16 @@ class OutboxSyncRunner {
         continue;
       }
       try {
-        await _transport.sendOperation(
+        final projectVersion = await _transport.sendOperation(
           projectId: operation.projectId,
           operationId: operation.operationId,
           baseVersion: operation.baseVersion,
           changes: operation.changes,
         );
-        await _store.acknowledge(operation.operationId);
+        await _store.acknowledge(
+          operation.operationId,
+          projectVersion: projectVersion,
+        );
         acknowledged++;
       } on SyncConflictException catch (error) {
         await _store.recordAttempt(
