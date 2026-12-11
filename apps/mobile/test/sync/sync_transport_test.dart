@@ -99,4 +99,57 @@ void main() {
     );
     expect(requestCount, 0);
   });
+
+  test('fetches paginated changes with cursor and current bearer token', () async {
+    final tokenProvider = FakeAccessTokenProvider(['feed-token']);
+    Uri? requestedUri;
+    String? authorization;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      authorization = request.headers['authorization'];
+      return http.Response(
+        '{"changes":[{"cursor":9,"project_id":"project-1",'
+        '"event_type":"project.updated","base_version":1,'
+        '"project_version":2,"changes":{"title":"Remote"},'
+        '"created_at":"2026-12-12T10:00:00Z"}],"next_cursor":9}',
+        200,
+      );
+    });
+    final transport = HttpSyncTransport(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: tokenProvider,
+      client: client,
+    );
+
+    final page = await transport.fetchProjectChanges(
+      afterCursor: 4,
+      limit: 25,
+    );
+
+    expect(requestedUri!.path, '/api/v1/sync/projects/changes');
+    expect(requestedUri!.queryParameters, {
+      'after_cursor': '4',
+      'limit': '25',
+    });
+    expect(authorization, 'Bearer feed-token');
+    expect(page.nextCursor, 9);
+    expect(page.changes.single.cursor, 9);
+    expect(page.changes.single.changes['title'], 'Remote');
+    expect(tokenProvider.calls, 1);
+  });
+
+  test('rejects malformed change-feed payloads', () async {
+    final client = MockClient((request) async =>
+        http.Response('{"changes":"not-a-list","next_cursor":1}', 200));
+    final transport = HttpSyncTransport(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: FakeAccessTokenProvider(['feed-token']),
+      client: client,
+    );
+
+    await expectLater(
+      transport.fetchProjectChanges(afterCursor: 0),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }
