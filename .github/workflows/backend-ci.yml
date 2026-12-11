@@ -2,14 +2,8 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, 'feat/m03-temporal-ci-validation']
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    branches: [main, "feat/m03-temporal-ci-validation"]
   pull_request:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
 
 permissions:
   contents: read
