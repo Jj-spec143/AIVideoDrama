@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite_common/sqlite_api.dart';
 
 import 'outbox_operation.dart';
@@ -319,16 +321,9 @@ class OutboxStore {
         );
         final locallyEditedFields = <String>{};
         for (final row in pendingRows) {
-          final operation = OutboxOperation.fromRow({
-            ...row,
-            'operation_id': 'unused',
-            'owner_id': ownerId,
-            'project_id': change.projectId,
-            'base_version': 1,
-            'created_at': 0,
-            'attempts': 0,
-          });
-          locallyEditedFields.addAll(operation.changes.keys);
+          final encodedChanges = row['changes_json']! as String;
+          final decodedChanges = jsonDecode(encodedChanges) as Map;
+          locallyEditedFields.addAll(decodedChanges.keys.cast<String>());
         }
 
         final updates = <String, Object?>{
