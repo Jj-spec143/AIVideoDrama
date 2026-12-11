@@ -15,7 +15,6 @@ from app.workflows.contracts import MediaAssemblyCommand, MediaAssemblyResult
 from app.workflows.media_assembly import EpisodeMediaAssemblyWorkflow
 from app.workflows.media_assembly_activities import assemble_episode_media
 
-
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
     reason="requires the Temporal integration service and FFmpeg",
