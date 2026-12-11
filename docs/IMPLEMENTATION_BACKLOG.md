@@ -120,12 +120,14 @@ Acceptance:
 
 ## Milestone 3 — Story bible and script generation
 
-- [ ] **P0** Define versioned series-bible schema.
-- [ ] **P0** Define character and relationship schemas.
-- [ ] **P0** Define structured episode-outline schema.
-- [ ] **P0** Define structured script and scene schemas.
-- [ ] **P0** Implement provider-neutral text-generation interface.
-- [ ] **P0** Implement mock text provider for tests.
+**Progress update (2026-12-11):** Added versioned Pydantic schemas for series bibles, characters and relationships, season outline batches, episode outlines, script scenes, dialogue, and episode scripts. Added a provider-neutral structured text-generation protocol and deterministic queued-response mock provider. Schema validation tests cover unknown character references, duplicate episode/scene numbering, and mock response validation. Generation orchestration, persistence/version history, runtime estimation, and 120-episode batch generation remain open.
+
+- [x] **P0** Define versioned series-bible schema.
+- [x] **P0** Define character and relationship schemas.
+- [x] **P0** Define structured episode-outline schema.
+- [x] **P0** Define structured script and scene schemas.
+- [x] **P0** Implement provider-neutral text-generation interface.
+- [x] **P0** Implement mock text provider for tests.
 - [ ] **P0** Implement real text provider adapter after provider selection.
 - [ ] **P0** Implement series-bible generation workflow.
 - [ ] **P0** Implement season arc planning workflow.
