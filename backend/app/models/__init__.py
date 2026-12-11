@@ -1,6 +1,8 @@
 """ORM models registered with the metadata."""
 
+from app.models.episode import Episode
 from app.models.project import Project
+from app.models.season import Season
 from app.models.user import User
 
-__all__ = ["Project", "User"]
+__all__ = ["Episode", "Project", "Season", "User"]
