@@ -12,7 +12,7 @@ class SyncConflictException implements Exception {
 }
 
 abstract interface class SyncTransport {
-  Future<void> sendOperation({
+  Future<int> sendOperation({
     required String projectId,
     required String operationId,
     required int baseVersion,
@@ -32,7 +32,7 @@ class HttpSyncTransport implements SyncTransport {
   final http.Client _client;
 
   @override
-  Future<void> sendOperation({
+  Future<int> sendOperation({
     required String projectId,
     required String operationId,
     required int baseVersion,
@@ -67,6 +67,12 @@ class HttpSyncTransport implements SyncTransport {
         'Sync request failed with HTTP ${response.statusCode}.',
       );
     }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['project_version'] is! int) {
+      throw StateError('Sync response did not contain a project version.');
+    }
+    return decoded['project_version'] as int;
   }
 
   void close() => _client.close();
