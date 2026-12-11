@@ -86,9 +86,9 @@ Acceptance:
 
 Acceptance:
 - [ ] Local outbox persists through app restart.
-- [x] Replayed server operations are idempotent.
-- [x] Version conflict is surfaced without silent overwrite.
-- [x] Server sync cursor resumes across paginated requests.
+- [ ] Replayed server operations are idempotent (implementation and tests added; awaiting CI).
+- [ ] Version conflict is surfaced without silent overwrite (implementation and tests added; awaiting CI).
+- [ ] Server sync cursor resumes across paginated requests (implementation and tests added; awaiting CI).
 - [ ] Client sync cursor persists and resumes after app restart.
 
 ---
