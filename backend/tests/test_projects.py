@@ -4,13 +4,14 @@ from collections.abc import AsyncIterator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.auth import get_current_user
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
-from app.models import Episode, Project, Season, User  # noqa: F401
+from app.models import AuditEvent, Episode, Project, Season, User  # noqa: F401
 
 
 async def create_test_database():
@@ -82,6 +83,16 @@ async def test_project_create_list_and_get() -> None:
             archived = await client.post(f"/api/v1/projects/{project['id']}/archive")
             assert archived.status_code == 200
             assert archived.json()["status"] == "archived"
+
+            async with test_sessions() as session:
+                actions = await session.scalars(
+                    select(AuditEvent.action).order_by(AuditEvent.created_at, AuditEvent.action)
+                )
+                assert set(actions.all()) == {
+                    "project.created",
+                    "project.updated",
+                    "project.archived",
+                }
 
             missing = await client.get(
                 "/api/v1/projects/00000000-0000-0000-0000-000000000001"
@@ -210,6 +221,15 @@ async def test_season_and_episode_numbering() -> None:
             )
             assert updated.status_code == 200
             assert updated.json()["status"] == "script_ready"
+
+            async with test_sessions() as session:
+                actions = await session.scalars(select(AuditEvent.action))
+                assert {
+                    "project.created",
+                    "season.created",
+                    "episode.created",
+                    "episode.updated",
+                }.issubset(set(actions.all()))
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
