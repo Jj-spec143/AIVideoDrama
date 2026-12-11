@@ -30,6 +30,8 @@ async def create_project(
         ProjectSyncEvent(
             owner_id=current_user.id,
             project_id=project.id,
+            event_type="project.created",
+            base_version=0,
             project_version=project.version,
             changes=payload.model_dump(exclude_none=True),
         )
@@ -98,14 +100,17 @@ async def update_project(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
     changes = payload.model_dump(exclude_unset=True, exclude_none=True)
-    for field, value in changes.items():
-        setattr(project, field, value)
     if changes:
+        base_version = project.version
+        for field, value in changes.items():
+            setattr(project, field, value)
         project.version += 1
         session.add(
             ProjectSyncEvent(
                 owner_id=current_user.id,
                 project_id=project.id,
+                event_type="project.updated",
+                base_version=base_version,
                 project_version=project.version,
                 changes=changes,
             )
@@ -140,12 +145,15 @@ async def archive_project(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
     if project.status != "archived":
+        base_version = project.version
         project.status = "archived"
         project.version += 1
         session.add(
             ProjectSyncEvent(
                 owner_id=current_user.id,
                 project_id=project.id,
+                event_type="project.archived",
+                base_version=base_version,
                 project_version=project.version,
                 changes={"status": "archived"},
             )
