@@ -1,5 +1,7 @@
 """Owner-scoped API commands for durable story-generation workflows."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +34,7 @@ router = APIRouter(
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def start_series_bible_generation(
-    project_id: str,
+    project_id: UUID,
     payload: SeriesBibleGenerationRequest,
     session: AsyncSession = Depends(get_session),
     current_user: User = Depends(get_current_user),
