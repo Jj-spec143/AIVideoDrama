@@ -25,15 +25,17 @@ async def test_database():
 
     async with sessions() as session:
         owner = User(oidc_subject="story-owner", email="story-owner@example.test")
-        session.add(owner)
+        other_user = User(oidc_subject="story-other", email="story-other@example.test")
+        session.add_all([owner, other_user])
         await session.commit()
         await session.refresh(owner)
-    return engine, owner, override_session
+        await session.refresh(other_user)
+    return engine, owner, other_user, override_session
 
 
 @pytest.mark.anyio
 async def test_series_bible_is_validated_and_saved_as_immutable_version() -> None:
-    engine, owner, override_session = await test_database()
+    engine, owner, _, override_session = await test_database()
 
     async def override_current_user() -> User:
         return owner
@@ -110,8 +112,7 @@ async def test_series_bible_is_validated_and_saved_as_immutable_version() -> Non
 
 @pytest.mark.anyio
 async def test_story_document_rejects_invalid_schema_and_hides_other_projects() -> None:
-    engine, owner, override_session = await test_database()
-    other_user = User(oidc_subject="story-other", email="story-other@example.test")
+    engine, owner, other_user, override_session = await test_database()
 
     async def override_current_user() -> User:
         return owner
@@ -123,8 +124,6 @@ async def test_story_document_rejects_invalid_schema_and_hides_other_projects() 
             transport=ASGITransport(app=app),
             base_url="http://test",
         ) as client:
-            async with engine.begin() as connection:
-                await connection.run_sync(Base.metadata.create_all)
             project_response = await client.post(
                 "/api/v1/projects",
                 json={"title": "Private Story"},
@@ -141,11 +140,6 @@ async def test_story_document_rejects_invalid_schema_and_hides_other_projects() 
                 },
             )
             assert invalid.status_code == 422
-
-            async with override_session() as session:
-                session.add(other_user)
-                await session.commit()
-                await session.refresh(other_user)
 
             active_user = other_user
 
