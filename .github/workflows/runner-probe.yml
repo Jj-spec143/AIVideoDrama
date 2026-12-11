@@ -1,0 +1,22 @@
+name: Runner Allocation Probe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/runner-probe.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    name: Hosted runner smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "runner-assigned"
+          echo "Runner: $RUNNER_NAME"
+          echo "OS: $RUNNER_OS"
