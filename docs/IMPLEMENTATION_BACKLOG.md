@@ -94,7 +94,7 @@ Acceptance:
 - [x] **P0** Add PostgreSQL connection and Alembic migration tooling; clean-database migration is verified in CI.
 - [ ] **P0** Add structured logging and request IDs.
 - [x] **P0** Add liveness and database-backed readiness endpoints.
-- [ ] **P0** Add mock AI provider interface.
+- [x] **P0** Add mock AI provider interface.
 - [x] **P1** Add Docker Compose PostgreSQL development service (API container orchestration remains future work).
 - [ ] **P1** Add ADR template and initial decision records.
 
@@ -120,7 +120,7 @@ Acceptance:
 
 ## Milestone 3 — Story bible and script generation
 
-**Progress update (2026-12-11):** Added versioned Pydantic schemas for series bibles, characters and relationships, season outline batches, episode outlines, script scenes, dialogue, and episode scripts. Added a provider-neutral structured text-generation protocol and deterministic queued-response mock provider. Schema validation tests cover unknown character references, duplicate episode/scene numbering, and mock response validation. Generation orchestration, persistence/version history, runtime estimation, and 120-episode batch generation remain open.
+**Progress update (2026-12-11):** Added versioned Pydantic schemas for series bibles, characters and relationships, season arc plans, season outline batches, episode outlines, script scenes, dialogue, and episode scripts. Added a provider-neutral structured text-generation protocol and deterministic queued-response mock provider. Story documents now have append-only versioned persistence, schema validation, content hashes, and owner-scoped API endpoints. Added a provider-neutral generation service for series-bible generation, season arc planning, bounded-concurrency episode outline generation (default 120 episodes), and episode script generation. Added a configurable runtime estimator and tests for complete arc coverage, bounded concurrency, outline ordering, and runtime estimates. The service is not yet connected to a durable background workflow or an end-to-end API command; persistence orchestration, resumability, progress reporting, continuity retrieval, and a real provider adapter remain open. Latest CI run 48774225122 passed lint, pytest, Docker build, and clean PostgreSQL migration/revision verification.
 
 - [x] **P0** Define versioned series-bible schema.
 - [x] **P0** Define character and relationship schemas.
@@ -133,9 +133,9 @@ Acceptance:
 - [ ] **P0** Implement season arc planning workflow.
 - [ ] **P0** Implement 120-episode outline generation with bounded concurrency.
 - [ ] **P0** Implement episode script generation.
-- [ ] **P0** Implement immutable script versioning.
-- [ ] **P0** Implement script schema validation.
-- [ ] **P0** Implement runtime estimation.
+- [x] **P0** Implement immutable script versioning.
+- [x] **P0** Implement script schema validation.
+- [x] **P0** Implement runtime estimation.
 - [ ] **P1** Implement continuity retrieval and validation.
 - [ ] **P1** Implement targeted episode regeneration.
 - [ ] **P1** Implement Markdown and structured script export.
