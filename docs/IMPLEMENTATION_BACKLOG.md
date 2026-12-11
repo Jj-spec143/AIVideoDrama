@@ -55,10 +55,11 @@ Acceptance:
 
 **Progress update (2026-12-11):** Added heartbeat-based activity cancellation and live integration coverage for parent/child execution, progress queries, transient retry after a committed database write, duplicate-safe persistence, cancellation, and recovery after a worker instance is shut down and replaced. The restart test stops worker 1 while an activity is in progress, starts worker 2 on the same Temporal service/task queue, and verifies the workflow completes. CI run [48783941551](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48783941551) passes quality, API container build, clean migrations, and all live Temporal integration tests.
 
-**Remaining M0.3 acceptance:** Abrupt operating-system process termination (as opposed to graceful worker shutdown) remains open. Added an operational comparison and provisional recommendation in [ADR-0004](adr/0004-workflow-orchestration-evaluation.md): continue the Temporal prototype, but do not adopt it for production until abrupt-process recovery and production persistence/HA/operations requirements are validated. Temporal remains a candidate, not an adopted production dependency.
+**Progress update (2026-12-11):** Added a subprocess integration test that commits an activity result and then terminates worker 1 abruptly with `os._exit` before it can acknowledge completion. Temporal detects the missed heartbeat, retries the activity on worker 2, and the test verifies the parent workflow completes with exactly one persisted activity-result row. Push run [48784862973](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784862973) and PR run [48784870074](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784870074) both pass the full quality, Docker, migration, and live integration jobs. ADR-0004 now documents the recovery evidence and provisional Temporal recommendation. Production adoption remains gated on persistence/HA, backup/restore, monitoring, upgrade, and worker-versioning procedures.
 
 Acceptance:
 - [x] Workflow survives graceful worker shutdown and replacement.
+- [x] Workflow recovers after abrupt worker-process termination and replacement.
 - [x] Transient activity failure retries.
 - [x] Duplicate activity execution does not duplicate persisted output.
 - [x] Workflow can be queried.
