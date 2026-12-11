@@ -12,7 +12,6 @@ from app.services.media_assembly import (
     assemble_episode,
 )
 
-
 pytestmark = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
     reason="requires ffmpeg and ffprobe",
@@ -115,7 +114,7 @@ def test_missing_input_fails_with_clear_error(tmp_path: Path) -> None:
         assemble_episode(manifest)
 
 
-def test_corrupt_input_fails_and_retains_workspace_for_diagnosis(
+def test_corrupt_input_fails_before_creating_intermediate_workspace(
     tmp_path: Path,
 ) -> None:
     corrupt = tmp_path / "corrupt.mp4"
@@ -130,7 +129,8 @@ def test_corrupt_input_fails_and_retains_workspace_for_diagnosis(
     with pytest.raises(MediaAssemblyError, match="Command failed"):
         assemble_episode(manifest)
 
-    assert list(tmp_path.glob(".episode.assembly-*"))
+    # Input probing fails before rendering, so no intermediate workspace is needed.
+    assert not list(tmp_path.glob(".episode.assembly-*"))
     assert not (tmp_path / "episode.mp4").exists()
 
 
