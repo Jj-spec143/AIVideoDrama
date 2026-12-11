@@ -82,11 +82,11 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-**Progress update (2026-12-11):** The earlier GitHub Actions failures were pre-runner allocation failures (zero steps and no assigned runner). A minimal hosted-runner probe subsequently passed, confirming runner allocation recovered. Backend CI now passes dependency installation, Ruff lint, and pytest. A PostgreSQL 16 service job also successfully applied the baseline Alembic migration to a clean database and verified the current revision. M0.2 API/database validation is now complete for this foundation slice. M0.1 remains open until Flutter CI and target-platform builds are verified.
+**Progress update (2026-12-11):** The earlier GitHub Actions failures were pre-runner allocation failures (zero steps and no assigned runner). A minimal hosted-runner probe subsequently passed, confirming runner allocation recovered. Backend CI passes dependency installation, Ruff lint, and pytest; a PostgreSQL 16 service job applies all migrations to a clean database and verifies the current revision. Flutter CI now passes analysis and widget tests after migrating to the standalone Material/Cupertino packages required by Flutter 3.50. M0.2 API/database validation is complete for this foundation slice. M0.1 remains open until native/web builds and manual platform checks are verified.
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
-- [ ] **P0** Add formatting, linting, and static type checks.
+- [ ] **P0** Add formatting and static type checks.\n- [x] **P0** Add Ruff linting and run it in backend CI.
 - [ ] **P0** Add CI workflow for tests and security scanning.
 - [x] **P0** Add FastAPI application skeleton.
 - [x] **P0** Add PostgreSQL connection and Alembic migration tooling (execution still needs verification).
@@ -100,15 +100,20 @@ Acceptance:
 
 ## Milestone 2 — Identity and project management
 
-- [ ] **P0** Integrate authentication provider or OIDC-compatible identity.
-- [ ] **P0** Implement user profile and session lifecycle.
-- [ ] **P0** Implement project create/read/update/archive.
-- [ ] **P0** Implement project membership and authorization.
+- [x] **P0** Integrate OIDC-compatible bearer-token validation (RS256/JWKS, issuer, audience, and required claims).
+- [x] **P0** Implement local user profile provisioning and authenticated profile endpoint.
+- [ ] **P0** Complete client sign-in, secure token storage, refresh, and provider logout lifecycle.
+- [x] **P0** Implement project create/read operations.
+- [ ] **P0** Implement project update/archive.
+- [x] **P0** Implement project ownership and authorization on all current project endpoints.
+- [ ] **P0** Implement project membership and shared-project authorization.
 - [ ] **P0** Implement season create/read/update.
 - [ ] **P0** Implement episode records and unique numbering.
 - [ ] **P0** Add audit events for sensitive project operations.
 - [ ] **P1** Add device registration.
 - [ ] **P1** Add project export/delete lifecycle.
+
+**Progress update (2026-12-11):** Added a provider-neutral OIDC resource-server integration, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read routes. Tests cover missing authentication and cross-user project isolation. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
 
 **Exit criteria:** Authorized users can create project, season, and episode records, and cannot access another user's private project.
 
