@@ -69,7 +69,7 @@ If Temporal fails the operational or recovery criteria, compare a maintained Pos
 
 The feature branch contains a Temporal parent/child workflow, a worker entrypoint, an idempotent PostgreSQL activity-result operation, and a live integration test against the Temporal CLI development server plus PostgreSQL. CI run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passed Ruff, unit tests, API container build, clean database migrations, and the live integration test. The test verifies parent/child execution, a progress query while an activity is blocked, a transient failure after the database write commits, retry, and one persisted row per workflow/activity key.
 
-Worker-process restart recovery still requires dedicated integration coverage. Operational trade-offs have not yet been measured. Temporal remains a candidate; keep this ADR proposed until all acceptance items pass.
+A live integration test now shuts down worker 1 while an activity is running, starts worker 2 on the same task queue, and verifies the workflow completes after retry. This validates graceful worker shutdown and replacement, but does not yet simulate an abrupt operating-system process kill. Operational trade-offs have not yet been measured. Temporal remains a candidate; keep this ADR proposed until all acceptance items pass.
 
 ## Acceptance checklist
 
@@ -79,5 +79,5 @@ Worker-process restart recovery still requires dedicated integration coverage. O
 - [x] Re-delivered activity does not duplicate persisted output.
 - [x] Workflow state and progress can be queried.
 - [x] Workflow can be cancelled and cancellation is observable.
-- [ ] Automated integration test exercises recovery and idempotency.
+- [x] Automated integration test exercises graceful worker recovery and idempotency.
 - [ ] Operational comparison and final engine recommendation are documented.
