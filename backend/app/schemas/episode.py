@@ -6,7 +6,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 EpisodeStatus = Literal[
     "planned",
     "outline_ready",
