@@ -22,14 +22,15 @@ from app.workflows.story_generation import (
 )
 
 
-
 @pytest.fixture(autouse=True)
 async def isolate_async_database_pool_between_tests():
     # AsyncEngine connections must not be reused across pytest event loops.
     await engine.dispose()
     yield
     await engine.dispose()
-\n\npytestmark = pytest.mark.skipif(
+
+
+pytestmark = pytest.mark.skipif(
     os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
     reason="requires PostgreSQL and Temporal integration services",
 )
