@@ -17,8 +17,8 @@ from app.schemas.story import SeriesBible
 from app.services.story_generation import StoryGenerationService
 from app.services.text_generation import TextGenerationProvider
 from app.workflows.contracts import (
-    PersistSeriesBibleCommand,
     PersistedStoryDocument,
+    PersistSeriesBibleCommand,
     SeriesBibleGenerationCommand,
 )
 
