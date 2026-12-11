@@ -35,3 +35,12 @@ class SeasonProgress:
     total: int
     completed: list[int]
     failed: list[int]
+
+def validate_episode_numbers(numbers: list[int]) -> None:
+    """Reject invalid season episode selections before scheduling child workflows."""
+    if not numbers:
+        raise ValueError("At least one episode is required")
+    if len(set(numbers)) != len(numbers):
+        raise ValueError("Episode numbers must be unique")
+    if any(number < 1 or number > 120 for number in numbers):
+        raise ValueError("Episode numbers must be between 1 and 120")
