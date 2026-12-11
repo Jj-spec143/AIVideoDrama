@@ -20,6 +20,7 @@ from app.schemas.project_sync import (
     ProjectSyncOperationRead,
     ProjectSyncOperationWrite,
 )
+from app.services.project_sync import record_project_change
 
 router = APIRouter(prefix="/sync/projects", tags=["project-sync"])
 
