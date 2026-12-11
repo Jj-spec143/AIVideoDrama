@@ -113,19 +113,42 @@ class OfflineProjectStore {
     String status = 'draft',
     required int serverVersion,
   }) async {
-    await _database.insert(
-      'projects',
-      {
-        'id': id,
-        'title': title,
-        'premise': premise,
-        'genre': genre,
-        'status': status,
-        'server_version': serverVersion,
-        'local_revision': 0,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _database.transaction((transaction) async {
+      final pending = await transaction.query(
+        'project_outbox',
+        columns: ['operation_id'],
+        where: 'project_id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (pending.isNotEmpty) {
+        return;
+      }
+      final existing = await transaction.query(
+        'projects',
+        columns: ['server_version'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (existing.isNotEmpty &&
+          (existing.first['server_version']! as int) > serverVersion) {
+        return;
+      }
+      await transaction.insert(
+        'projects',
+        {
+          'id': id,
+          'title': title,
+          'premise': premise,
+          'genre': genre,
+          'status': status,
+          'server_version': serverVersion,
+          'local_revision': 0,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   Future<Map<String, Object?>?> getProject(String projectId) async {
@@ -279,6 +302,18 @@ class OfflineProjectStore {
       );
       if (pending.isNotEmpty) {
         return false;
+      }
+      final existing = await transaction.query(
+        'projects',
+        columns: ['server_version'],
+        where: 'id = ?',
+        whereArgs: [projectId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty &&
+          (existing.first['server_version']! as int) >
+              (snapshot['version']! as int)) {
+        return true;
       }
       await transaction.insert(
         'projects',
