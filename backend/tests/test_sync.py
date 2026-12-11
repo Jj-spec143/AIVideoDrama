@@ -1,7 +1,7 @@
 """Offline project synchronization API tests."""
 
 from collections.abc import AsyncIterator
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -105,11 +105,11 @@ async def test_offline_project_operation_is_idempotent_and_detects_conflicts() -
 
             async with test_sessions() as session:
                 events = await session.scalars(
-                    select(ProjectSyncEvent).where(ProjectSyncEvent.project_id == project["id"])
+                    select(ProjectSyncEvent).where(ProjectSyncEvent.project_id == UUID(project["id"]))
                 )
                 event_list = events.all()
                 assert len(event_list) == 2
-                stored = await session.get(Project, project["id"])
+                stored = await session.get(Project, UUID(project["id"]))
                 assert stored is not None
                 assert stored.title == "Offline Story — Edited"
                 assert stored.version == 2
