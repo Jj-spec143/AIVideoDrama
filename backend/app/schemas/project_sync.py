@@ -1,9 +1,9 @@
 """Project offline-sync request and response schemas."""
 
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 
 class ProjectSyncOperationWrite(BaseModel):
@@ -15,7 +15,7 @@ class ProjectSyncOperationWrite(BaseModel):
     genre: str | None = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
-    def require_a_valid_change(self) -> ProjectSyncOperationWrite:
+    def require_a_valid_change(self) -> Self:
         changed_fields = {"title", "premise", "genre"} & self.model_fields_set
         if not changed_fields:
             raise ValueError("At least one project field must be changed")
