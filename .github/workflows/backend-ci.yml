@@ -30,10 +30,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Lint
-        run: |
-          ruff check --fix .
-          git diff -- tests/test_media_assembly.py
-          ruff check .
+        run: ruff check .
       - name: Test
         run: pytest
       - name: Build API container
