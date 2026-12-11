@@ -136,6 +136,76 @@ void main() {
     }
   });
 
+  test('keep-local conflict resolution rebases queued edits on server version', () async {
+    await store.cacheProjectIfAbsent(
+      LocalProjectSnapshot(
+        ownerId: 'user-1',
+        projectId: 'project-1',
+        title: 'Local title',
+        serverVersion: 1,
+        updatedAt: DateTime.utc(2026, 12, 12),
+      ),
+    );
+    await store.enqueue(operation(id: 'conflict', version: 1));
+    await store.enqueue(operation(id: 'later', version: 2));
+
+    await store.resolveProjectConflict(
+      ownerId: 'user-1',
+      projectId: 'project-1',
+      serverProject: LocalProjectSnapshot(
+        ownerId: 'user-1',
+        projectId: 'project-1',
+        title: 'Server title',
+        premise: 'Server premise',
+        genre: 'Drama',
+        status: 'draft',
+        serverVersion: 7,
+        updatedAt: DateTime.utc(2026, 12, 12, 3),
+      ),
+      keepLocalChanges: true,
+    );
+
+    final pending = await store.pendingForOwner('user-1');
+    expect(pending.map((item) => item.baseVersion), [7, 8]);
+    expect(pending.every((item) => item.attempts == 0), isTrue);
+    final project = (await store.projectForOwner('user-1', 'project-1'))!;
+    expect(project.serverVersion, 7);
+    expect(project.title, 'later');
+    expect(project.premise, 'Server premise');
+  });
+
+  test('keep-server resolution discards only conflicted operation and rebases later edits', () async {
+    await store.cacheProjectIfAbsent(
+      LocalProjectSnapshot(
+        ownerId: 'user-1',
+        projectId: 'project-1',
+        title: 'Local title',
+        serverVersion: 1,
+        updatedAt: DateTime.utc(2026, 12, 12),
+      ),
+    );
+    await store.enqueue(operation(id: 'conflict', version: 1));
+    await store.enqueue(operation(id: 'later', version: 2));
+
+    await store.resolveProjectConflict(
+      ownerId: 'user-1',
+      projectId: 'project-1',
+      serverProject: LocalProjectSnapshot(
+        ownerId: 'user-1',
+        projectId: 'project-1',
+        title: 'Server title',
+        serverVersion: 5,
+        updatedAt: DateTime.utc(2026, 12, 12, 3),
+      ),
+      keepLocalChanges: false,
+    );
+
+    final pending = await store.pendingForOwner('user-1');
+    expect(pending.map((item) => item.operationId), ['later']);
+    expect(pending.single.baseVersion, 5);
+    expect((await store.projectForOwner('user-1', 'project-1'))!.title, 'later');
+  });
+
   test('sync cursor is persisted per owner and never moves backwards', () async {
     expect(await store.cursorForOwner('user-1'), 0);
     await store.saveCursor('user-1', 42);
