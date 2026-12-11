@@ -1,6 +1,7 @@
 """Temporal worker process entrypoint with provider injection for story generation."""
 
 import asyncio
+from typing import Any, Callable
 
 from temporalio.client import Client
 from temporalio.worker import Worker
@@ -24,7 +25,7 @@ def build_worker(
 ) -> Worker:
     """Build the worker; generation activities are enabled only with a provider."""
     workflows = [SeasonGenerationWorkflow, EpisodeGenerationWorkflow]
-    activities: list[object] = [persist_episode_outline]
+    activities: list[Callable[..., Any]] = [persist_episode_outline]
 
     if text_provider is not None:
         story_activities = StoryGenerationActivities(text_provider)
