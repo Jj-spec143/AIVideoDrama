@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:ai_video_drama/sync/outbox_operation.dart';
+import 'package:ai_video_drama/sync/outbox_store.dart';
+
+void main() {
+  late OutboxStore store;
+
+  setUpAll(sqfliteFfiInit);
+
+  setUp(() async {
+    final database = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    store = OutboxStore(database);
+    await store.initialize();
+  });
+
+  tearDown(() => store.close());
+
+  OutboxOperation operation({
+    String id = 'op-1',
+    String owner = 'user-1',
+    String project = 'project-1',
+    int version = 3,
+  }) {
+    return OutboxOperation(
+      operationId: id,
+      ownerId: owner,
+      projectId: project,
+      baseVersion: version,
+      changes: const {'title': 'Offline edit'},
+      createdAt: DateTime.utc(2026, 12, 12),
+    );
+  }
+
+  test('persists queued operations and isolates owners', () async {
+    await store.enqueue(operation());
+    await store.enqueue(operation(id: 'op-2', owner: 'user-2'));
+
+    final ownerQueue = await store.pendingForOwner('user-1');
+    expect(ownerQueue, hasLength(1));
+    expect(ownerQueue.single.operationId, 'op-1');
+    expect(ownerQueue.single.changes['title'], 'Offline edit');
+    expect(await store.pendingForOwner('user-2'), hasLength(1));
+  });
+
+  test('same operation can be enqueued again but changed payload is rejected',
+      () async {
+    await store.enqueue(operation());
+    await store.enqueue(operation());
+
+    expect(await store.pendingForOwner('user-1'), hasLength(1));
+    await expectLater(
+      store.enqueue(operation(version: 4)),
+      throwsA(isA<StateError>()),
+    );
+  });
+
+  test('failed delivery increments retry metadata and acknowledgement deletes',
+      () async {
+    await store.enqueue(operation());
+    await store.recordAttempt('op-1', error: 'network unavailable');
+
+    final pending = await store.pendingForOwner('user-1');
+    expect(pending.single.attempts, 1);
+    expect(pending.single.lastError, 'network unavailable');
+
+    await store.acknowledge('op-1');
+    expect(await store.pendingForOwner('user-1'), isEmpty);
+  });
+
+  test('sync cursor is persisted per owner and never moves backwards', () async {
+    expect(await store.cursorForOwner('user-1'), 0);
+    await store.saveCursor('user-1', 42);
+    await store.saveCursor('user-1', 19);
+    await store.saveCursor('user-2', 7);
+
+    expect(await store.cursorForOwner('user-1'), 42);
+    expect(await store.cursorForOwner('user-2'), 7);
+  });
+}
