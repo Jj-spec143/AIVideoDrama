@@ -15,7 +15,7 @@ The repository has moved from planning into the implementation foundation and th
 - Backend CI workflow: `.github/workflows/backend-ci.yml`
 - Flutter CI workflow: `.github/workflows/flutter-ci.yml`
 
-The backend now has asynchronous SQLAlchemy persistence, Alembic migrations verified against PostgreSQL 16 in CI, OIDC access-token validation, local user profiles, owner-scoped project operations, and owner-scoped season and episode create/read/update APIs, and append-only audit events for project, season, and episode mutations. Episodes are numbered 1–120 per season and default to a 180-second target duration. The Flutter app is an initial shell; sign-in and project creation are not yet connected to the API. AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented.
+The backend now has asynchronous SQLAlchemy persistence, Alembic migrations verified against PostgreSQL 16 in CI, OIDC access-token validation, local user profiles, owner-scoped project operations, and owner-scoped project create/read/update/archive operations, season and episode create/read/update APIs, and append-only audit events for project, season, and episode mutations. Episodes are numbered 1–120 per season and default to a 180-second target duration. The Flutter app is an initial shell; sign-in and project creation are not yet connected to the API. AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented.
 
 ## Proposed architecture
 
