@@ -1,7 +1,9 @@
 """FFmpeg media assembly integration tests using generated synthetic fixtures."""
 
+import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -138,3 +140,42 @@ def test_output_cannot_overwrite_source_clip(tmp_path: Path) -> None:
     source = tmp_path / "source.mp4"
     with pytest.raises(ValueError, match="must not overwrite"):
         EpisodeAssemblyManifest(clips=[source], output=source)
+
+
+
+def test_manifest_cli_runs_one_media_job(tmp_path: Path) -> None:
+    clip = tmp_path / "clip.mp4"
+    output = tmp_path / "cli-episode.mp4"
+    manifest_path = tmp_path / "manifest.json"
+    _create_clip(clip, "green")
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "clips": [str(clip)],
+                "output": str(output),
+                "width": 320,
+                "height": 240,
+                "frame_rate": 24,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.services.media_assembly",
+            str(manifest_path),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    result = json.loads(completed.stdout)
+    assert result["output"] == str(output.resolve())
+    assert result["width"] == 320
+    assert result["height"] == 240
+    assert output.is_file()
