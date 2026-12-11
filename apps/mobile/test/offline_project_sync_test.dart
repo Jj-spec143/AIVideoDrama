@@ -268,4 +268,121 @@ void main() {
     await store.close();
     await directory.delete(recursive: true);
   });
+
+  test('server refresh cannot replace pending edits or downgrade cached version',
+      () async {
+    final (store, directory) = await createStore();
+    await store.cacheProject(
+      id: 'project-5',
+      title: 'Initial',
+      serverVersion: 1,
+    );
+    await store.queueProjectEdit(
+      projectId: 'project-5',
+      changes: {'title': 'Local pending edit'},
+    );
+
+    await store.cacheProject(
+      id: 'project-5',
+      title: 'Server refresh',
+      serverVersion: 2,
+    );
+    expect((await store.getProject('project-5'))!['title'], 'Local pending edit');
+
+    await store.acknowledgeOperation(
+      operationId: (await store.pendingOperations()).single.operationId,
+      appliedVersion: 3,
+    );
+    await store.applyServerSnapshot({
+      'id': 'project-5',
+      'title': 'Older server snapshot',
+      'premise': null,
+      'genre': null,
+      'status': 'draft',
+      'version': 2,
+    });
+    final cached = await store.getProject('project-5');
+    expect(cached!['title'], 'Local pending edit');
+    expect(cached['server_version'], 3);
+
+    await store.close();
+    await directory.delete(recursive: true);
+  });
+
+  test('conflicted change-feed snapshots do not advance the sync cursor',
+      () async {
+    final (store, directory) = await createStore();
+    await store.cacheProject(
+      id: 'project-6',
+      title: 'Original',
+      serverVersion: 1,
+    );
+    final operationId = await store.queueProjectEdit(
+      projectId: 'project-6',
+      changes: {'title': 'Local edit'},
+    );
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/operations')) {
+        return http.Response(
+          jsonEncode({
+            'detail': {
+              'code': 'version_conflict',
+              'current_version': 2,
+              'server_project': {
+                'id': 'project-6',
+                'title': 'Server edit',
+                'premise': null,
+                'genre': null,
+                'status': 'draft',
+                'version': 2,
+              },
+            },
+          }),
+          409,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'changes': [
+            {
+              'cursor': 10,
+              'project_id': 'project-6',
+              'version': 2,
+              'snapshot': {
+                'id': 'project-6',
+                'title': 'Server edit',
+                'premise': null,
+                'genre': null,
+                'status': 'draft',
+                'version': 2,
+              },
+            }
+          ],
+          'next_cursor': 10,
+        }),
+        200,
+      );
+    });
+    final service = ProjectSyncService(
+      store: store,
+      baseUri: Uri.parse('https://sync.example.test'),
+      client: client,
+    );
+
+    final summary = await service.synchronize(accessToken: 'test-token');
+
+    expect(summary.conflicts, 1);
+    expect(summary.cursor, 0);
+    expect(await store.getCursor(), 0);
+    expect((await store.getProject('project-6'))!['title'], 'Local edit');
+    final conflicts = await store.conflictedOperations();
+    expect(conflicts, hasLength(1));
+    expect(conflicts.single.operationId, operationId);
+    expect(conflicts.single.serverSnapshot!['title'], 'Server edit');
+
+    service.close();
+    await store.close();
+    await directory.delete(recursive: true);
+  });
+
 }
