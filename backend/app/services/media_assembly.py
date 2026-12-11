@@ -7,15 +7,17 @@ only after the rendered output passes ffprobe validation.
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 
 class MediaAssemblyError(RuntimeError):
@@ -279,3 +281,38 @@ def assemble_episode(manifest: EpisodeAssemblyManifest) -> MediaAssemblyResult:
     else:
         shutil.rmtree(workspace)
         return result
+
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one manifest as a short-lived media worker process."""
+    parser = argparse.ArgumentParser(description="Assemble an episode using FFmpeg")
+    parser.add_argument("manifest", type=Path, help="JSON episode assembly manifest")
+    args = parser.parse_args(argv)
+
+    try:
+        manifest = EpisodeAssemblyManifest.model_validate_json(
+            args.manifest.read_text(encoding="utf-8")
+        )
+        result = assemble_episode(manifest)
+    except (OSError, ValidationError, MediaAssemblyError) as exc:
+        print(f"Media assembly failed: {exc}", file=sys.stderr)
+        return 1
+
+    print(
+        json.dumps(
+            {
+                "output": str(result.output),
+                "duration_seconds": result.duration_seconds,
+                "width": result.width,
+                "height": result.height,
+                "video_codec": result.video_codec,
+                "audio_codec": result.audio_codec,
+            }
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
