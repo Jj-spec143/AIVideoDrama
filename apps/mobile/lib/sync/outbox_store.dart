@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 
 import 'outbox_operation.dart';
 import 'platform_database.dart';
@@ -106,14 +106,14 @@ class OutboxStore {
         throw StateError('Project must be cached before it can be edited offline.');
       }
       final project = LocalProjectSnapshot.fromRow(projects.single);
-      final pendingCount = Sqflite.firstIntValue(
-            await transaction.rawQuery(
-              'SELECT COUNT(*) FROM sync_outbox '
-              'WHERE owner_id = ? AND project_id = ?',
-              [ownerId, projectId],
-            ),
-          ) ??
-          0;
+      final countRows = await transaction.rawQuery(
+        'SELECT COUNT(*) AS pending_count FROM sync_outbox '
+        'WHERE owner_id = ? AND project_id = ?',
+        [ownerId, projectId],
+      );
+      final pendingCount = countRows.isEmpty
+          ? 0
+          : countRows.single['pending_count']! as int;
       final operation = OutboxOperation(
         operationId: operationId,
         ownerId: ownerId,
