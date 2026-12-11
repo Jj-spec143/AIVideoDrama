@@ -12,6 +12,77 @@ class FakeAccessTokenProvider implements AccessTokenProvider {
 
   @override
   Future<String?> getAccessToken() async => tokens[calls++];
+
+  test('fetches an authenticated project snapshot for conflict recovery', () async {
+    final tokenProvider = FakeAccessTokenProvider(['project-token']);
+    Uri? requestedUri;
+    String? authorization;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      authorization = request.headers['authorization'];
+      return http.Response(
+        '{"id":"project-1","title":"Server title","premise":"Premise",'
+        '"genre":"Drama","status":"active","version":7,'
+        '"created_at":"2026-12-11T10:00:00Z",'
+        '"updated_at":"2026-12-12T10:00:00Z"}',
+        200,
+      );
+    });
+    final transport = HttpSyncTransport(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: tokenProvider,
+      client: client,
+    );
+
+    final project = await transport.fetchProject(
+      ownerId: 'owner-1',
+      projectId: 'project-1',
+    );
+
+    expect(requestedUri!.path, '/api/v1/projects/project-1');
+    expect(authorization, 'Bearer project-token');
+    expect(project.ownerId, 'owner-1');
+    expect(project.projectId, 'project-1');
+    expect(project.title, 'Server title');
+    expect(project.premise, 'Premise');
+    expect(project.genre, 'Drama');
+    expect(project.status, 'active');
+    expect(project.serverVersion, 7);
+    expect(project.updatedAt, DateTime.utc(2026, 12, 12, 10));
+  });
+
+  test('surfaces a missing project distinctly during conflict recovery', () async {
+    final client = MockClient((request) async => http.Response(
+      '{"detail":"Project not found"}',
+      404,
+    ));
+    final transport = HttpSyncTransport(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: FakeAccessTokenProvider(['project-token']),
+      client: client,
+    );
+
+    await expectLater(
+      transport.fetchProject(ownerId: 'owner-1', projectId: 'project-1'),
+      throwsA(isA<ProjectNotFoundSyncException>()),
+    );
+  });
+
+  test('rejects malformed project snapshots', () async {
+    final client = MockClient((request) async =>
+        http.Response('{"id":"project-1","title":"Missing version"}', 200));
+    final transport = HttpSyncTransport(
+      baseUri: Uri.parse('https://api.example.test'),
+      tokenProvider: FakeAccessTokenProvider(['project-token']),
+      client: client,
+    );
+
+    await expectLater(
+      transport.fetchProject(ownerId: 'owner-1', projectId: 'project-1'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
 }
 
 void main() {
