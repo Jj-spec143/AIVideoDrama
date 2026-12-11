@@ -31,6 +31,8 @@ class SyncOperationResult(BaseModel):
 class ProjectChange(BaseModel):
     cursor: int
     project_id: UUID
+    event_type: str
+    base_version: int
     project_version: int
     changes: dict[str, object]
     created_at: datetime
