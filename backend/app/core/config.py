@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    temporal_address: str = "localhost:7233"
+    temporal_task_queue: str = "aivideodrama-story-generation"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -51,25 +51,32 @@ Acceptance:
 **Priority:** P0  
 **Deliverable:** Durable sample workflow with child activities.
 
-**Progress update (2026-12-11):** Repository inspection confirms this spike is not implemented yet: the backend has no worker package, workflow-engine dependency, durable job model, or workflow service in the current foundation. Added [ADR-0004](adr/0004-workflow-orchestration-evaluation.md) to compare Temporal with a PostgreSQL-backed queue and Redis-backed queue. Temporal remains a candidate only; no engine is adopted. The next code task is a minimal parent/child workflow proof with restart recovery, transient retry, idempotent persisted output, query, and cancellation. M0.3 remains open until those behaviors pass automated integration tests and operational findings are recorded.
+**Progress update (2026-12-11):** Added a first Temporal-backed M0.3 implementation slice on the feature branch: a season parent workflow, per-episode child workflows, activity retry policy, queryable progress, stable child workflow IDs, worker entrypoint, and PostgreSQL activity-result persistence with a unique workflow/activity key and conflict-safe insert. Added Temporal configuration, local development service, and migration 0006. The live integration test runs against a Temporal CLI development server and PostgreSQL in CI. Run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passes Ruff, unit tests, API Docker build, clean migrations, and the live workflow integration test. The integration test verifies parent/child execution, a progress query while an activity is blocked, retry after a committed database write, and exactly one persisted row per workflow/activity key.
 
+**Progress update (2026-12-11):** Added heartbeat-based activity cancellation and live integration coverage for parent/child execution, progress queries, transient retry after a committed database write, duplicate-safe persistence, cancellation, and recovery after a worker instance is shut down and replaced. The restart test stops worker 1 while an activity is in progress, starts worker 2 on the same Temporal service/task queue, and verifies the workflow completes. CI run [48783941551](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48783941551) passes quality, API container build, clean migrations, and all live Temporal integration tests.
+
+**Progress update (2026-12-11):** Added a subprocess integration test that commits an activity result and then terminates worker 1 abruptly with `os._exit` before it can acknowledge completion. Temporal detects the missed heartbeat, retries the activity on worker 2, and the test verifies the parent workflow completes with exactly one persisted activity-result row. Push run [48784862973](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784862973) and PR run [48784870074](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784870074) both pass the full quality, Docker, migration, and live integration jobs. ADR-0004 now documents the recovery evidence and provisional Temporal recommendation. Production adoption remains gated on persistence/HA, backup/restore, monitoring, upgrade, and worker-versioning procedures.
 
 Acceptance:
-- Workflow survives worker restart.
-- Transient activity failure retries.
-- Duplicate activity execution does not duplicate persisted output.
-- Workflow can be queried and cancelled.
-- Operational complexity and recommendation are documented.
+- [x] Workflow survives graceful worker shutdown and replacement.
+- [x] Workflow recovers after abrupt worker-process termination and replacement.
+- [x] Transient activity failure retries.
+- [x] Duplicate activity execution does not duplicate persisted output.
+- [x] Workflow can be queried.
+- [x] Workflow can be cancelled and cancellation is observable.
+- [x] Operational complexity comparison and provisional recommendation are documented.
 
 ### M0.4 — Media assembly spike
 **Priority:** P0  
-**Deliverable:** FFmpeg worker assembles licensed fixture clips and audio.
+**Deliverable:** Manifest-driven FFmpeg worker assembles ordered synthetic fixture clips and audio. Production asset ingestion and worker-queue integration remain separate follow-up work.
+
+**Progress update (2026-12-11):** Added `backend/app/services/media_assembly.py`, a manifest-driven FFmpeg worker CLI, and `docs/MEDIA_ASSEMBLY_SPIKE.md`. The assembler normalizes clips, concatenates them, muxes optional audio (or silent audio), validates output streams/dimensions/duration with ffprobe, and only replaces an existing output after validation. Failures during rendering/validation retain the temporary workspace; successful runs clean it. CI generates original synthetic clips/audio at test time and covers missing/corrupt inputs, repeat execution, output metadata/duration, failure cleanup behavior, preservation of an existing valid output, and the CLI. PR run [48791866514](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48791866514) passes Ruff, all backend tests, API Docker build, clean PostgreSQL migrations, and the live Temporal integration suite.
 
 Acceptance:
-- Output duration and stream metadata are validated.
-- Missing/corrupt input produces a clear failure.
-- Re-running with the same manifest produces a valid output.
-- Intermediate files are cleaned only after successful validation.
+- [x] Output duration and stream metadata are validated.
+- [x] Missing/corrupt input produces a clear failure.
+- [x] Re-running with the same manifest produces a valid output.
+- [x] Intermediate files are cleaned only after successful validation; failed validation preserves the workspace and prior output.
 
 ### M0.5 — Offline sync spike
 **Priority:** P1  

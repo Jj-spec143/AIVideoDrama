@@ -2,14 +2,8 @@ name: Backend CI
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    branches: [main, "feat/m03-temporal-ci-validation"]
   pull_request:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
 
 permissions:
   contents: read
@@ -31,6 +25,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+      - name: Install FFmpeg tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Lint
         run: ruff check .
       - name: Test
@@ -60,6 +58,8 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/aivideodrama
+      TEMPORAL_ADDRESS: localhost:7233
+      RUN_TEMPORAL_INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -67,9 +67,31 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
-      - name: Install backend
-        run: pip install -e .
+      - name: Install backend and test dependencies
+        run: pip install -e ".[dev]"
       - name: Apply clean database migrations
         run: alembic upgrade head
       - name: Verify current migration revision
         run: alembic current
+      - name: Start Temporal development server
+        run: |
+          docker run --detach --rm --name temporal-m03 -p 7233:7233 temporalio/temporal:1.10.2 server start-dev --ip 0.0.0.0 --port 7233 --ui-port 8233
+      - name: Wait for Temporal development server
+        run: |
+          python - <<'PY'
+          import asyncio
+          from temporalio.client import Client
+
+          async def main() -> None:
+              for _ in range(60):
+                  try:
+                      await Client.connect("localhost:7233")
+                      return
+                  except Exception:
+                      await asyncio.sleep(1)
+              raise RuntimeError("Temporal development server did not become ready")
+
+          asyncio.run(main())
+          PY
+      - name: Test durable Temporal workflow behavior
+        run: pytest tests/test_temporal_workflows.py -q
