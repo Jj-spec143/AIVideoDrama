@@ -6,8 +6,8 @@ from temporalio import workflow
 from temporalio.common import RetryPolicy
 
 from app.workflows.contracts import (
-    PersistSeriesBibleCommand,
     PersistedStoryDocument,
+    PersistSeriesBibleCommand,
     SeriesBibleGenerationCommand,
     SeriesBibleGenerationResult,
     StoryGenerationProgress,
