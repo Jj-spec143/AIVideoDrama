@@ -64,10 +64,7 @@ class ProjectSyncService {
 
       if (response.statusCode != 200) {
         throw HttpException(
-          'Project sync operation failed (' +
-              response.statusCode.toString() +
-              '): ' +
-              response.body,
+          'Project sync operation failed (${response.statusCode}): ${response.body}',
         );
       }
 
@@ -85,10 +82,7 @@ class ProjectSyncService {
     final changesResponse = await _client.get(changesUri, headers: headers);
     if (changesResponse.statusCode != 200) {
       throw HttpException(
-        'Project change feed failed (' +
-            changesResponse.statusCode.toString() +
-            '): ' +
-            changesResponse.body,
+        'Project change feed failed (${changesResponse.statusCode}): ${changesResponse.body}',
       );
     }
 
