@@ -11,7 +11,6 @@ class DramaStudioApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const background = Color(0xFFF4F5F8);
-    const ink = Color(0xFF171923);
     const accent = Color(0xFF6658D3);
 
     return MaterialApp(
@@ -140,12 +139,12 @@ class _GlassPanel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.78),
+        color: Colors.white.withOpacity(0.78),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+        border: Border.all(color: Colors.white.withOpacity(0.95)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withOpacity(0.06),
             blurRadius: 30,
             offset: const Offset(0, 12),
           ),
