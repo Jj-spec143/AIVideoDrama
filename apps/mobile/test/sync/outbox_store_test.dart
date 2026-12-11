@@ -26,13 +26,14 @@ void main() {
     String owner = 'user-1',
     String project = 'project-1',
     int version = 3,
+    String title = 'Offline edit',
   }) {
     return OutboxOperation(
       operationId: id,
       ownerId: owner,
       projectId: project,
       baseVersion: version,
-      changes: const {'title': 'Offline edit'},
+      changes: {'title': title},
       createdAt: DateTime.utc(2026, 12, 12),
     );
   }
@@ -147,7 +148,7 @@ void main() {
       ),
     );
     await store.enqueue(operation(id: 'conflict', version: 1));
-    await store.enqueue(operation(id: 'later', version: 2));
+    await store.enqueue(operation(id: 'later', version: 2, title: 'later'));
 
     await store.resolveProjectConflict(
       ownerId: 'user-1',
