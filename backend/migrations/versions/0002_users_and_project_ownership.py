@@ -4,8 +4,8 @@ Revision ID: 0002_users_and_project_ownership
 Revises: 0001_create_projects
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0002_users_and_project_ownership"
@@ -34,7 +34,6 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("oidc_subject"),
     )
     op.create_index("ix_users_oidc_subject", "users", ["oidc_subject"], unique=True)
     op.add_column(
