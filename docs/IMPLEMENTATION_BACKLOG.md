@@ -82,7 +82,7 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-**Progress update (2026-12-11):** The earlier GitHub Actions failures were pre-runner allocation failures (zero steps and no assigned runner). A minimal hosted-runner probe subsequently passed, confirming runner allocation recovered. Backend CI passes dependency installation, Ruff lint, and pytest; a PostgreSQL 16 service job applies all migrations to a clean database and verifies the current revision. Flutter CI now passes analysis and widget tests after migrating to the standalone Material/Cupertino packages required by Flutter 3.50. M0.2 API/database validation is complete for this foundation slice. M0.1 remains open until native/web builds and manual platform checks are verified.
+**Progress update (2026-12-11):** The earlier GitHub Actions failures were pre-runner allocation failures (zero steps and no assigned runner). A minimal hosted-runner probe subsequently passed, confirming runner allocation recovered. Backend CI passes dependency installation, Ruff lint, pytest, and Docker image build; a PostgreSQL 16 service job applies all migrations to a clean database and verifies the current revision. Flutter CI passes analysis and widget tests after migrating to the standalone Material/Cupertino packages required by Flutter 3.50. M0.2 API/database validation is complete for this foundation slice. M0.1 remains open until native/web builds and manual platform checks are verified.
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
