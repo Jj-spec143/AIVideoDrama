@@ -1,6 +1,7 @@
 """Serializable contracts for the M0.3 workflow proof."""
 
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class EpisodeWork:
 class ActivityCommand:
     workflow_id: str
     activity_key: str
-    payload: dict[str, object]
+    payload: dict[str, Any]
 
 
 @dataclass(frozen=True)
