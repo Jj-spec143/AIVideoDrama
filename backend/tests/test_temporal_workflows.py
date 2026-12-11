@@ -1,0 +1,89 @@
+"""Live Temporal integration test for the M0.3 parent/child workflow proof."""
+
+import asyncio
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import delete, select
+from temporalio import activity
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+from app.core.config import settings
+from app.db.session import SessionFactory
+from app.models.workflow_activity_result import WorkflowActivityResult
+from app.workflows.activities import persist_episode_outline
+from app.workflows.contracts import ActivityCommand, ActivityResult, SeasonWork
+from app.workflows.story_generation import (
+    EpisodeGenerationWorkflow,
+    SeasonGenerationWorkflow,
+)
+
+
+@pytest.mark.asyncio
+async def test_season_workflow_retries_and_persists_idempotently() -> None:
+    client = await Client.connect(settings.temporal_address)
+    workflow_id = f"m03-integration-{uuid4()}"
+    task_queue = f"m03-integration-{uuid4()}"
+    attempts: dict[int, int] = {}
+    first_activity_started = asyncio.Event()
+    release_first_activity = asyncio.Event()
+
+    @activity.defn(name="persist_episode_outline")
+    async def persist_with_transient_failure(command: ActivityCommand) -> ActivityResult:
+        episode_number = int(command.payload["episode_number"])
+        attempts[episode_number] = attempts.get(episode_number, 0) + 1
+
+        if episode_number == 1:
+            first_activity_started.set()
+            await release_first_activity.wait()
+
+        saved = await persist_episode_outline(command)
+        if episode_number == 2 and attempts[episode_number] == 1:
+            # Simulate a lost acknowledgement after the side effect committed.
+            raise RuntimeError("simulated transient failure after persistence")
+        return saved
+
+    async with Worker(
+        client,
+        task_queue=task_queue,
+        workflows=[SeasonGenerationWorkflow, EpisodeGenerationWorkflow],
+        activities=[persist_with_transient_failure],
+    ):
+        handle = await client.start_workflow(
+            SeasonGenerationWorkflow.run,
+            SeasonWork(workflow_id=workflow_id, episode_numbers=[1, 2]),
+            id=workflow_id,
+            task_queue=task_queue,
+        )
+
+        await asyncio.wait_for(first_activity_started.wait(), timeout=20)
+        progress = await handle.query(SeasonGenerationWorkflow.progress)
+        assert progress.total == 2
+        assert progress.completed == []
+
+        release_first_activity.set()
+        result = await asyncio.wait_for(handle.result(), timeout=40)
+
+    assert result.completed == [1, 2]
+    assert result.failed == []
+    assert attempts[2] == 2
+
+    async with SessionFactory() as session:
+        rows = await session.scalars(
+            select(WorkflowActivityResult).where(
+                WorkflowActivityResult.workflow_id == workflow_id
+            )
+        )
+        persisted = list(rows)
+        assert len(persisted) == 2
+        assert {row.activity_key for row in persisted} == {
+            "episode:1:outline",
+            "episode:2:outline",
+        }
+        await session.execute(
+            delete(WorkflowActivityResult).where(
+                WorkflowActivityResult.workflow_id == workflow_id
+            )
+        )
+        await session.commit()
