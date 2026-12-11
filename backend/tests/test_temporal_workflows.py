@@ -1,6 +1,7 @@
 """Live Temporal integration test for the M0.3 parent/child workflow proof."""
 
 import asyncio
+import os
 from uuid import uuid4
 
 import pytest
