@@ -1,7 +1,7 @@
 """Hierarchical, bounded-concurrency story generation workflows."""
 
 import asyncio
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 from app.schemas.generation import DramaBrief, SeasonArcPlan
 from app.schemas.story import (
