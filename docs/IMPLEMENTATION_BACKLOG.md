@@ -82,11 +82,14 @@ Acceptance:
 **Priority:** P1  
 **Deliverable:** One project metadata record can be edited offline and synchronized.
 
+**Progress update (2026-12-11):** Added the server-side sync foundation on `feat/m05-offline-sync-spike`: monotonic project versions, an append-only owner-scoped change feed with resumable integer cursors, idempotent operation IDs, and explicit 409 version-conflict responses. Standard project create/update/archive mutations now publish change events. Automated API tests cover operation replay, idempotency-key misuse, stale-version conflicts, cursor pagination, and owner isolation. CI validation is pending. The Flutter SQLite outbox, restart persistence, client replay/acknowledgement, and end-to-end offline-to-online flow remain open; this is a partial milestone, not M0.5 acceptance.
+
 Acceptance:
-- Local outbox persists through app restart.
-- Replayed operations are idempotent.
-- Version conflict is surfaced without silent overwrite.
-- Sync cursor resumes after interruption.
+- [ ] Local outbox persists through app restart.
+- [x] Replayed server operations are idempotent.
+- [x] Version conflict is surfaced without silent overwrite.
+- [x] Server sync cursor resumes across paginated requests.
+- [ ] Client sync cursor persists and resumes after app restart.
 
 ---
 
