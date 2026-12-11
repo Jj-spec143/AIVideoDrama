@@ -133,6 +133,9 @@ async def test_series_bible_start_is_owner_scoped_and_idempotent() -> None:
         ) as client:
             first = await client.post(path, json=generation_request(request_id))
             second = await client.post(path, json=generation_request(request_id))
+            progress = await client.get(
+                f"/api/v1/projects/{project.id}/generation/series-bible/{request_id}"
+            )
 
         expected_workflow_id = f"series-bible-{project.id}-{request_id}"
         assert first.status_code == 202
@@ -145,9 +148,6 @@ async def test_series_bible_start_is_owner_scoped_and_idempotent() -> None:
         assert second.json()["status"] == "already_started"
         assert len(temporal_client.started) == 1
 
-        progress = await client.get(
-            f"/api/v1/projects/{project.id}/generation/series-bible/{request_id}"
-        )
         assert progress.status_code == 200
         assert progress.json()["status"] == "completed"
         assert progress.json()["document_id"] == "document-123"
