@@ -9,7 +9,8 @@ from temporalio.client import Client, RPCError
 from temporalio.common import WorkflowIDReusePolicy
 from temporalio.exceptions import WorkflowAlreadyStartedError
 
-from app.api.dependencies import get_current_user, get_session
+from app.core.auth import get_current_user
+from app.db.session import get_session
 from app.core.config import settings
 from app.core.temporal import get_temporal_client
 from app.models.project import Project
