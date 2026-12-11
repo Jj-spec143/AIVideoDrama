@@ -2,9 +2,17 @@
 
 from datetime import datetime
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import JSON, Uuid
@@ -40,6 +48,8 @@ class ProjectSyncEvent(Base):
         nullable=False,
     )
     operation_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    base_version: Mapped[int] = mapped_column(Integer, nullable=False)
     project_version: Mapped[int] = mapped_column(Integer, nullable=False)
     changes: Mapped[dict[str, Any]] = mapped_column(SyncChangePayload, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
