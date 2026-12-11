@@ -89,7 +89,7 @@ Acceptance:
 - [ ] **P0** Add formatting and static type checks.\n- [x] **P0** Add Ruff linting and run it in backend CI.
 - [ ] **P0** Add CI workflow for tests and security scanning.
 - [x] **P0** Add FastAPI application skeleton.
-- [x] **P0** Add PostgreSQL connection and Alembic migration tooling (execution still needs verification).
+- [x] **P0** Add PostgreSQL connection and Alembic migration tooling; clean-database migration is verified in CI.
 - [ ] **P0** Add structured logging and request IDs.
 - [x] **P0** Add liveness and database-backed readiness endpoints.
 - [ ] **P0** Add mock AI provider interface.
