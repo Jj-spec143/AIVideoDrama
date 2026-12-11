@@ -55,7 +55,7 @@ Acceptance:
 
 **Progress update (2026-12-11):** Added heartbeat-based activity cancellation and live integration coverage for parent/child execution, progress queries, transient retry after a committed database write, duplicate-safe persistence, cancellation, and recovery after a worker instance is shut down and replaced. The restart test stops worker 1 while an activity is in progress, starts worker 2 on the same Temporal service/task queue, and verifies the workflow completes. CI run [48783941551](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48783941551) passes quality, API container build, clean migrations, and all live Temporal integration tests.
 
-**Remaining M0.3 acceptance:** Abrupt operating-system process termination (as opposed to graceful worker shutdown) and the operational comparison/final engine recommendation remain open. Temporal remains a candidate, not an adopted production dependency.
+**Remaining M0.3 acceptance:** Abrupt operating-system process termination (as opposed to graceful worker shutdown) remains open. Added an operational comparison and provisional recommendation in [ADR-0004](adr/0004-workflow-orchestration-evaluation.md): continue the Temporal prototype, but do not adopt it for production until abrupt-process recovery and production persistence/HA/operations requirements are validated. Temporal remains a candidate, not an adopted production dependency.
 
 Acceptance:
 - [x] Workflow survives graceful worker shutdown and replacement.
@@ -63,7 +63,7 @@ Acceptance:
 - [x] Duplicate activity execution does not duplicate persisted output.
 - [x] Workflow can be queried.
 - [x] Workflow can be cancelled and cancellation is observable.
-- [ ] Operational complexity and recommendation are documented.
+- [x] Operational complexity comparison and provisional recommendation are documented.
 
 ### M0.4 — Media assembly spike
 **Priority:** P0  
