@@ -195,8 +195,6 @@ void main() {
     await store.close();
     await directory.delete(recursive: true);
   });
-}
-
 
   test('interrupted change-feed fetch leaves cursor unchanged for replay', () async {
     final (store, directory) = await createStore();
@@ -270,3 +268,4 @@ void main() {
     await store.close();
     await directory.delete(recursive: true);
   });
+}
