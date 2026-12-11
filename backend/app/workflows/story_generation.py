@@ -51,14 +51,17 @@ class SeasonGenerationWorkflow:
         self._failed: list[int] = []
         self._total = 0
 
-    @workflow.query
-    def progress(self) -> SeasonProgress:
+    def _progress_snapshot(self) -> SeasonProgress:
         return SeasonProgress(
             workflow_id=workflow.info().workflow_id,
             total=self._total,
             completed=sorted(self._completed),
             failed=sorted(self._failed),
         )
+
+    @workflow.query
+    def progress(self) -> SeasonProgress:
+        return self._progress_snapshot()
 
     @workflow.run
     async def run(self, work: SeasonWork) -> SeasonProgress:
@@ -83,4 +86,4 @@ class SeasonGenerationWorkflow:
                 self._failed.append(episode_number)
                 raise
 
-        return self.progress()
+        return self._progress_snapshot()
