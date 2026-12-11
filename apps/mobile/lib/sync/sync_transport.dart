@@ -11,6 +11,21 @@ class SyncConflictException implements Exception {
   String toString() => 'Sync conflict: $details';
 }
 
+class UnauthenticatedSyncException implements Exception {
+  const UnauthenticatedSyncException();
+
+  @override
+  String toString() => 'A valid signed-in session is required to sync.';
+}
+
+/// Supplies a current access token for each request.
+///
+/// Implementations own provider-specific refresh, secure persistence, and
+/// logout invalidation. The sync layer never caches credentials.
+abstract interface class AccessTokenProvider {
+  Future<String?> getAccessToken();
+}
+
 abstract interface class SyncTransport {
   Future<int> sendOperation({
     required String projectId,
@@ -23,12 +38,12 @@ abstract interface class SyncTransport {
 class HttpSyncTransport implements SyncTransport {
   HttpSyncTransport({
     required this.baseUri,
-    required this.accessToken,
+    required this.tokenProvider,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final Uri baseUri;
-  final String accessToken;
+  final AccessTokenProvider tokenProvider;
   final http.Client _client;
 
   @override
@@ -38,13 +53,18 @@ class HttpSyncTransport implements SyncTransport {
     required int baseVersion,
     required Map<String, Object?> changes,
   }) async {
+    final accessToken = await tokenProvider.getAccessToken();
+    if (accessToken == null || accessToken.trim().isEmpty) {
+      throw const UnauthenticatedSyncException();
+    }
+
     final endpoint = baseUri.resolve(
       '/api/v1/sync/projects/$projectId/operations',
     );
     final response = await _client.post(
       endpoint,
       headers: {
-        'authorization': 'Bearer $accessToken',
+        'authorization': 'Bearer ${accessToken.trim()}',
         'content-type': 'application/json',
       },
       body: jsonEncode({
