@@ -12,7 +12,7 @@ class FakeSyncTransport implements SyncTransport {
   final Set<String> failures = {};
 
   @override
-  Future<void> sendOperation({
+  Future<int> sendOperation({
     required String projectId,
     required String operationId,
     required int baseVersion,
@@ -27,6 +27,7 @@ class FakeSyncTransport implements SyncTransport {
     if (failures.contains(operationId)) {
       throw StateError('network unavailable');
     }
+    return baseVersion + 1;
   }
 }
 
