@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from app.workflows.contracts import MediaAssemblyCommand
+from app.workflows.media_assembly_activities import assemble_episode_media
+
 from app.services.media_assembly import (
     AssemblyError,
     EpisodeAssemblyManifest,
@@ -138,3 +141,30 @@ def test_corrupt_input_preserves_diagnostics(
 
     assert error.value.diagnostics_directory.is_dir()
     assert list(error.value.diagnostics_directory.iterdir())
+
+
+
+@pytest.mark.asyncio
+async def test_temporal_activity_runs_assembly_off_event_loop(
+    tmp_path: Path,
+    media_tools: FFmpegAssembler,
+) -> None:
+    clips, audio = create_fixture_media(tmp_path)
+    command = MediaAssemblyCommand(
+        clips=[str(path) for path in clips],
+        audio_path=str(audio),
+        output_path=str(tmp_path / "activity-episode.mp4"),
+        width=320,
+        height=240,
+        expected_duration_seconds=2,
+        duration_tolerance_seconds=0.25,
+    )
+
+    result = await assemble_episode_media(command)
+
+    assert Path(result.output_path).is_file()
+    assert result.width == 320
+    assert result.height == 240
+    assert result.video_codec == "h264"
+    assert result.audio_codec == "aac"
+    assert result.duration_seconds == pytest.approx(2, abs=0.25)
