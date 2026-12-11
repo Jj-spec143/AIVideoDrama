@@ -21,6 +21,12 @@ from app.workflows.story_generation import (
 )
 
 
+pytestmark = pytest.mark.skipif(
+    os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
+    reason="requires PostgreSQL and Temporal integration services",
+)
+
+
 @pytest.mark.asyncio
 async def test_season_workflow_retries_and_persists_idempotently() -> None:
     client = await Client.connect(settings.temporal_address)
