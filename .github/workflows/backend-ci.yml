@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, "feat/m03-temporal-ci-validation"]
+    branches: [main, "feat/m03-temporal-ci-validation", "feat/m05-offline-project-sync"]
   pull_request:
 
 permissions:
