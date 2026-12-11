@@ -93,7 +93,7 @@ Acceptance:
 - [ ] **P0** Add structured logging and request IDs.
 - [x] **P0** Add liveness and database-backed readiness endpoints.
 - [ ] **P0** Add mock AI provider interface.
-- [ ] **P1** Add Docker Compose local environment.
+- [x] **P1** Add Docker Compose PostgreSQL development service (API container orchestration remains future work).
 - [ ] **P1** Add ADR template and initial decision records.
 
 **Exit criteria:** A new contributor can start the API and database locally, run migrations, execute tests, and build the client.
