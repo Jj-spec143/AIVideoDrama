@@ -102,7 +102,7 @@ class StoryGenerationActivities:
                     "The requested series bible version already contains different content"
                 )
 
-            if inserted.rowcount == 1:
+            if getattr(inserted, "rowcount", 0) == 1:
                 record_audit_event(
                     session,
                     actor_user_id=owner_user_id,
