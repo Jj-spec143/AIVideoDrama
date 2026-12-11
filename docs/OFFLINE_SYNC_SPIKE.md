@@ -17,7 +17,9 @@ The M0.5 spike now has a server-side change feed and a native-client durable out
 
 ### Flutter native client
 
-- SQLite stores pending operations and per-account cursors.
+- SQLite stores cached project metadata, pending operations, and per-account cursors.
+- A metadata edit updates the local project and appends its outbox operation in one transaction.
+- Consecutive offline edits chain their expected server versions; acknowledgements advance the cached server version.
 - Pending operations are ordered by creation time.
 - Operation IDs are idempotent locally; payload reuse is rejected.
 - Acknowledged operations are deleted.
