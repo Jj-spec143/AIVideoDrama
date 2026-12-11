@@ -28,6 +28,7 @@ async def _find_replayed_operation(
     owner_id: UUID,
     project_id: UUID,
     operation_id: UUID,
+    base_version: int,
     changes: dict[str, object],
 ) -> ProjectSyncEvent | None:
     event = await session.scalar(
@@ -38,7 +39,11 @@ async def _find_replayed_operation(
     )
     if event is None:
         return None
-    if event.project_id != project_id or event.changes != changes:
+    if (
+        event.project_id != project_id
+        or event.base_version != base_version
+        or event.changes != changes
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "idempotency_key_reused", "message": "Operation ID was already used"},
@@ -70,6 +75,7 @@ async def apply_project_operation(
         owner_id=current_user.id,
         project_id=project_id,
         operation_id=payload.operation_id,
+        base_version=payload.base_version,
         changes=changes,
     )
     if existing is not None:
@@ -95,6 +101,7 @@ async def apply_project_operation(
         owner_id=current_user.id,
         project_id=project_id,
         operation_id=payload.operation_id,
+        base_version=payload.base_version,
         changes=changes,
     )
     if existing is not None:
@@ -123,6 +130,8 @@ async def apply_project_operation(
         owner_id=current_user.id,
         project_id=project.id,
         operation_id=payload.operation_id,
+        event_type="project.updated",
+        base_version=payload.base_version,
         project_version=project.version,
         changes=changes,
     )
@@ -177,6 +186,8 @@ async def get_project_changes(
             ProjectChange(
                 cursor=event.id,
                 project_id=event.project_id,
+                event_type=event.event_type,
+                base_version=event.base_version,
                 project_version=event.project_version,
                 changes=event.changes,
                 created_at=event.created_at,
