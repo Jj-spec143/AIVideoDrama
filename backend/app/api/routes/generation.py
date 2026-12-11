@@ -10,9 +10,9 @@ from temporalio.common import WorkflowIDReusePolicy
 from temporalio.exceptions import WorkflowAlreadyStartedError
 
 from app.core.auth import get_current_user
-from app.db.session import get_session
 from app.core.config import settings
 from app.core.temporal import get_temporal_client
+from app.db.session import get_session
 from app.models.project import Project
 from app.models.user import User
 from app.schemas.generation import (
@@ -22,7 +22,6 @@ from app.schemas.generation import (
 )
 from app.workflows.contracts import SeriesBibleGenerationCommand
 from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
-
 
 router = APIRouter(
     prefix="/projects/{project_id}/generation",
