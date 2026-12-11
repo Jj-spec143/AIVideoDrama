@@ -15,6 +15,19 @@ from app.db.session import get_session
 from app.main import app
 from app.models.project import Project
 from app.models.user import User
+from app.workflows.contracts import StoryGenerationProgress
+
+
+class FakeWorkflowHandle:
+    def __init__(self, workflow_id: str) -> None:
+        self.workflow_id = workflow_id
+
+    async def query(self, query):
+        return StoryGenerationProgress(
+            workflow_id=self.workflow_id,
+            status="completed",
+            document_id="document-123",
+        )
 
 
 class FakeTemporalClient:
@@ -36,6 +49,9 @@ class FakeTemporalClient:
                 "SeriesBibleGenerationWorkflow",
             )
         self.started[id] = command
+
+    def get_workflow_handle(self, workflow_id: str) -> FakeWorkflowHandle:
+        return FakeWorkflowHandle(workflow_id)
 
 
 async def create_test_database():
@@ -128,6 +144,13 @@ async def test_series_bible_start_is_owner_scoped_and_idempotent() -> None:
         assert second.status_code == 202
         assert second.json()["status"] == "already_started"
         assert len(temporal_client.started) == 1
+
+        progress = await client.get(
+            f"/api/v1/projects/{project.id}/generation/series-bible/{request_id}"
+        )
+        assert progress.status_code == 200
+        assert progress.json()["status"] == "completed"
+        assert progress.json()["document_id"] == "document-123"
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
