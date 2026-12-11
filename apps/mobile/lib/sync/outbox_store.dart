@@ -164,7 +164,7 @@ class OutboxStore {
       'sync_outbox',
       where: 'owner_id = ?',
       whereArgs: [ownerId],
-      orderBy: 'created_at ASC, operation_id ASC',
+      orderBy: 'rowid ASC',
     );
     return rows.map(OutboxOperation.fromRow).toList(growable: false);
   }
