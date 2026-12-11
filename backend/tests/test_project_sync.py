@@ -11,7 +11,7 @@ from app.core.auth import get_current_user
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
-from app.models import Project, User
+from app.models import User
 
 
 async def create_test_database():
