@@ -45,3 +45,30 @@ def validate_episode_numbers(numbers: list[int]) -> None:
         raise ValueError("Episode numbers must be unique")
     if any(number < 1 or number > 120 for number in numbers):
         raise ValueError("Episode numbers must be between 1 and 120")
+
+
+
+@dataclass(frozen=True)
+class MediaAssemblyCommand:
+    """Serializable request for one FFmpeg assembly activity."""
+
+    clips: list[str]
+    audio_path: str
+    output_path: str
+    width: int = 1280
+    height: int = 720
+    frame_rate: int = 24
+    expected_duration_seconds: float | None = None
+    duration_tolerance_seconds: float = 0.75
+
+
+@dataclass(frozen=True)
+class MediaAssemblyResult:
+    """Serializable metadata returned after output validation."""
+
+    output_path: str
+    duration_seconds: float
+    width: int
+    height: int
+    video_codec: str
+    audio_codec: str
