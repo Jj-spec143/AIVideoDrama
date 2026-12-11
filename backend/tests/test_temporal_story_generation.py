@@ -19,7 +19,6 @@ from app.workflows.contracts import SeriesBibleGenerationCommand
 from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
 from app.workflows.worker import build_worker
 
-
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_TEMPORAL_INTEGRATION") != "1",
     reason="requires PostgreSQL and Temporal integration services",
