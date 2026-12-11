@@ -34,12 +34,18 @@ class ProjectSyncService {
   }) async {
     var appliedOperations = 0;
     var conflicts = 0;
+    final blockedProjectIds = (await store.conflictedOperations())
+        .map((operation) => operation.projectId)
+        .toSet();
     final headers = {
       'authorization': 'Bearer $accessToken',
       'content-type': 'application/json',
     };
 
     for (final operation in await store.pendingOperations()) {
+      if (blockedProjectIds.contains(operation.projectId)) {
+        continue;
+      }
       final response = await _client.post(
         baseUri.resolve('/api/v1/sync/projects/operations'),
         headers: headers,
@@ -59,6 +65,7 @@ class ProjectSyncService {
           serverSnapshot: serverSnapshot,
         );
         conflicts += 1;
+        blockedProjectIds.add(operation.projectId);
         continue;
       }
 
