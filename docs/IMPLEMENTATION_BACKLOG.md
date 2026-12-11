@@ -51,17 +51,17 @@ Acceptance:
 **Priority:** P0  
 **Deliverable:** Durable sample workflow with child activities.
 
-**Progress update (2026-12-11):** Added the first Temporal-backed implementation slice on the M0.3 feature branch: a season parent workflow, per-episode child workflows, an activity retry policy, queryable progress state, stable child workflow IDs, a worker entrypoint, and a PostgreSQL activity-result table with a unique workflow/activity key and conflict-safe insert. Added Temporal SDK configuration and migration 0006. Unit tests cover episode selection and deterministic activity-key construction. Backend CI run [48779495649](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48779495649) passes Ruff, pytest, API container build, and clean PostgreSQL migrations.
+**Progress update (2026-12-11):** Added a first Temporal-backed M0.3 implementation slice on the feature branch: a season parent workflow, per-episode child workflows, activity retry policy, queryable progress, stable child workflow IDs, worker entrypoint, and PostgreSQL activity-result persistence with a unique workflow/activity key and conflict-safe insert. Added Temporal configuration, local development service, and migration 0006. The live integration test runs against a Temporal CLI development server and PostgreSQL in CI. Run [48782698275](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48782698275) passes Ruff, unit tests, API Docker build, clean migrations, and the live workflow integration test. The integration test verifies parent/child execution, a progress query while an activity is blocked, retry after a committed database write, and exactly one persisted row per workflow/activity key.
 
-**Known validation gap:** An attempted integration test using Temporal's time-skipping test server stalled in the hosted runner and was removed from the default CI suite rather than leaving a hanging/flaky test. Therefore the workflow definitions and database migration compile and pass the existing quality gates, but parent/child execution, retry behavior, query/cancellation, duplicate delivery, and worker-restart recovery are not yet proven end-to-end. M0.3 remains open. Next: establish a reproducible Temporal dev/test service, then add bounded integration tests for each acceptance criterion before adopting Temporal.
-
+**Remaining M0.3 acceptance:** Worker-process termination/restart recovery and workflow cancellation still need dedicated integration tests. The operational comparison and final workflow-engine recommendation are also outstanding. Temporal remains a candidate, not an adopted production dependency. Keep M0.3 open until all acceptance criteria pass.
 
 Acceptance:
-- Workflow survives worker restart.
-- Transient activity failure retries.
-- Duplicate activity execution does not duplicate persisted output.
-- Workflow can be queried and cancelled.
-- Operational complexity and recommendation are documented.
+- [ ] Workflow survives worker restart.
+- [x] Transient activity failure retries.
+- [x] Duplicate activity execution does not duplicate persisted output.
+- [x] Workflow can be queried.
+- [ ] Workflow can be cancelled and cancellation is observable.
+- [ ] Operational complexity and recommendation are documented.
 
 ### M0.4 — Media assembly spike
 **Priority:** P0  
