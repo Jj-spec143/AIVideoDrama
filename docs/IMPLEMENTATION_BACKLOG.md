@@ -68,13 +68,15 @@ Acceptance:
 
 ### M0.4 — Media assembly spike
 **Priority:** P0  
-**Deliverable:** FFmpeg worker assembles licensed fixture clips and audio.
+**Deliverable:** FFmpeg worker assembles fixture clips and audio.
+
+**Progress update (2026-12-11):** Implemented a deterministic FFmpeg assembler and registered it as a Temporal activity/workflow on the M0.4 feature branch. The worker normalizes clip dimensions, frame rate, sample aspect ratio, and pixel format; concatenates ordered clips; mixes a supplied audio track; writes to a staging directory; probes the result with ffprobe; validates video/audio streams, dimensions, and optional target duration; and atomically publishes the validated MP4. Failed renders retain a `failure.log` and staging directory for diagnosis; successful renders remove staging artifacts. The same manifest can safely rerun to the same output path. Tests generate synthetic color clips and a tone track, avoiding third-party media licensing in CI. Push run [48788442822](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48788442822) passes Ruff, unit tests, Docker build with FFmpeg installed, clean PostgreSQL migrations, and live Temporal integration including an actual worker executing the assembly workflow.
 
 Acceptance:
-- Output duration and stream metadata are validated.
-- Missing/corrupt input produces a clear failure.
-- Re-running with the same manifest produces a valid output.
-- Intermediate files are cleaned only after successful validation.
+- [x] Output duration and stream metadata are validated.
+- [x] Missing/corrupt input produces a clear failure.
+- [x] Re-running with the same manifest produces a valid output.
+- [x] Intermediate files are cleaned only after successful validation; failed diagnostics are retained.
 
 ### M0.5 — Offline sync spike
 **Priority:** P1  
