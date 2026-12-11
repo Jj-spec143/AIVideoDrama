@@ -12,8 +12,8 @@ from temporalio.worker import Worker
 
 from app.core.config import settings
 from app.workflows.contracts import MediaAssemblyCommand, MediaAssemblyResult
-from app.workflows.media_assembly import EpisodeMediaAssemblyWorkflow
 from app.workflows.media_assembly_activities import assemble_episode_media
+from app.workflows.media_assembly import EpisodeMediaAssemblyWorkflow
 
 
 pytestmark = pytest.mark.skipif(
