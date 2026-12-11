@@ -14,13 +14,14 @@ The repository has moved from planning into the initial project-foundation miles
 - Backend CI workflow: `.github/workflows/backend-ci.yml`
 - Flutter CI workflow: `.github/workflows/flutter-ci.yml`
 
-The current code is an initial development scaffold, not a production application. The project API has create/list/read operations backed by asynchronous SQLAlchemy, an Alembic baseline migration, a PostgreSQL Compose service, and a database readiness endpoint. Authentication and project ownership enforcement, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. The database and migration path still requires execution against a live PostgreSQL instance.
+The backend now has asynchronous SQLAlchemy persistence, Alembic migrations, PostgreSQL CI verification, OIDC access-token validation, local user profiles, and owner-scoped project create/list/read endpoints. The Flutter app is an initial shell; project creation is not yet connected to the API. Season/episode management, AI script generation, video generation/rendering, offline synchronization, and production deployment remain unimplemented. The database and migration path still requires execution against a live PostgreSQL instance.
 
 ## Proposed architecture
 
 - **Client:** Flutter for iOS, Android, desktop, and web.
 - **API:** FastAPI / Python.
 - **Persistence:** PostgreSQL; local SQLite cache and outbox for offline work.
+- **Identity:** OIDC-compatible identity provider; the API validates RS256 bearer access tokens using the provider's JWKS endpoint.
 - **Media:** S3-compatible object storage and FFmpeg-based assembly.
 - **Workflows:** Durable asynchronous orchestration for season-scale generation.
 
@@ -33,10 +34,13 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+cp ../.env.example .env
 uvicorn app.main:app --reload
 ```
 
 Health endpoint: `http://localhost:8000/api/v1/health`
+
+Configure `OIDC_ISSUER`, `OIDC_AUDIENCE`, and `OIDC_JWKS_URL` in `backend/.env` using your identity provider's application/API settings before calling authenticated routes. The identity provider owns sign-in, refresh-token rotation, and provider logout; the API accepts access tokens and does not store refresh tokens.
 
 Run backend checks from `backend/`:
 
