@@ -1,0 +1,36 @@
+"""Input contracts for hierarchical season generation."""
+
+from typing import Literal
+
+from pydantic import Field
+
+from app.schemas.story import StorySchema
+
+
+class DramaBrief(StorySchema):
+    title: str = Field(min_length=1, max_length=160)
+    premise: str = Field(min_length=1, max_length=4000)
+    genre: str = Field(min_length=1, max_length=80)
+    tone: str = Field(min_length=1, max_length=500)
+    target_audience: str = Field(min_length=1, max_length=200)
+    language: str = Field(default="en", min_length=2, max_length=20)
+    themes: list[str] = Field(default_factory=list, max_length=20)
+    content_boundaries: list[str] = Field(default_factory=list, max_length=30)
+
+
+class SeasonArc(StorySchema):
+    arc_number: int = Field(ge=1, le=12)
+    episode_start: int = Field(ge=1, le=120)
+    episode_end: int = Field(ge=1, le=120)
+    narrative_function: str = Field(min_length=1, max_length=500)
+    major_turning_point: str = Field(min_length=1, max_length=1000)
+    continuity_constraints: list[str] = Field(default_factory=list, max_length=20)
+
+
+class SeasonArcPlan(StorySchema):
+    season_number: int = Field(ge=1, le=100)
+    season_premise: str = Field(min_length=1, max_length=4000)
+    beginning: str = Field(min_length=1, max_length=2000)
+    middle: str = Field(min_length=1, max_length=2000)
+    finale: str = Field(min_length=1, max_length=2000)
+    arcs: list[SeasonArc] = Field(min_length=1, max_length=12)
