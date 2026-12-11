@@ -12,6 +12,12 @@ class ProjectCreate(BaseModel):
     genre: str | None = Field(default=None, max_length=80)
 
 
+class ProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    premise: str | None = Field(default=None, max_length=4000)
+    genre: str | None = Field(default=None, max_length=80)
+
+
 class ProjectRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
