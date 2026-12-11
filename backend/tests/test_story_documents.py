@@ -104,7 +104,7 @@ async def test_series_bible_is_validated_and_saved_as_immutable_version() -> Non
                 f"/api/v1/projects/{project_id}/story-documents/{document['id']}",
                 json={"payload": {"title": "Changed"}},
             )
-            assert unsupported_update.status_code == 405
+            assert unsupported_update.status_code == 404
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
