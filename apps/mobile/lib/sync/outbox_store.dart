@@ -3,6 +3,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'outbox_operation.dart';
 import 'platform_database.dart';
 import 'local_project_snapshot.dart';
+import 'project_change.dart';
 
 class OutboxStore {
   OutboxStore(this._database);
@@ -38,17 +39,30 @@ class OutboxStore {
         owner_id TEXT NOT NULL,
         project_id TEXT NOT NULL,
         title TEXT NOT NULL,
+        premise TEXT,
+        genre TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
         server_version INTEGER NOT NULL CHECK (server_version > 0),
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (owner_id, project_id)
       )
     ''');
+    await _ensureProjectColumn('premise', 'TEXT');
+    await _ensureProjectColumn('genre', 'TEXT');
+    await _ensureProjectColumn('status', "TEXT NOT NULL DEFAULT 'draft'");
     await _database.execute('''
       CREATE TABLE IF NOT EXISTS sync_cursors (
         owner_id TEXT PRIMARY KEY,
         cursor INTEGER NOT NULL CHECK (cursor >= 0)
       )
     ''');
+  }
+
+  Future<void> _ensureProjectColumn(String name, String definition) async {
+    final columns = await _database.rawQuery('PRAGMA table_info(local_projects)');
+    if (!columns.any((column) => column['name'] == name)) {
+      await _database.execute('ALTER TABLE local_projects ADD COLUMN $name $definition');
+    }
   }
 
   Future<void> cacheProjectIfAbsent(LocalProjectSnapshot project) async {
@@ -106,19 +120,22 @@ class OutboxStore {
         throw StateError('Project must be cached before it can be edited offline.');
       }
       final project = LocalProjectSnapshot.fromRow(projects.single);
-      final countRows = await transaction.rawQuery(
-        'SELECT COUNT(*) AS pending_count FROM sync_outbox '
-        'WHERE owner_id = ? AND project_id = ?',
-        [ownerId, projectId],
+      final previousOperations = await transaction.query(
+        'sync_outbox',
+        columns: ['base_version'],
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+        orderBy: 'rowid DESC',
+        limit: 1,
       );
-      final pendingCount = countRows.isEmpty
-          ? 0
-          : countRows.single['pending_count']! as int;
+      final baseVersion = previousOperations.isEmpty
+          ? project.serverVersion
+          : (previousOperations.single['base_version']! as int) + 1;
       final operation = OutboxOperation(
         operationId: operationId,
         ownerId: ownerId,
         projectId: projectId,
-        baseVersion: project.serverVersion + pendingCount,
+        baseVersion: baseVersion,
         changes: {'title': title},
         createdAt: createdAt,
       );
@@ -216,6 +233,162 @@ class OutboxStore {
       limit: 1,
     );
     return rows.isEmpty ? 0 : rows.single['cursor']! as int;
+  }
+
+  Future<void> applyChangePage({
+    required String ownerId,
+    required int afterCursor,
+    required ProjectChangesPage page,
+  }) async {
+    if (afterCursor < 0 || page.nextCursor < afterCursor) {
+      throw ArgumentError('Sync page cursor moved backwards.');
+    }
+    var previousCursor = afterCursor;
+    for (final change in page.changes) {
+      if (change.cursor <= previousCursor ||
+          change.cursor > page.nextCursor ||
+          change.projectVersion != change.baseVersion + 1) {
+        throw const FormatException('Sync page contains invalid event ordering or versions.');
+      }
+      if (change.eventType != 'project.created' &&
+          change.eventType != 'project.updated' &&
+          change.eventType != 'project.archived') {
+        throw FormatException('Unsupported project event: ${change.eventType}');
+      }
+      previousCursor = change.cursor;
+    }
+
+    await _database.transaction((transaction) async {
+      final savedCursorRows = await transaction.query(
+        'sync_cursors',
+        columns: ['cursor'],
+        where: 'owner_id = ?',
+        whereArgs: [ownerId],
+        limit: 1,
+      );
+      final savedCursor = savedCursorRows.isEmpty
+          ? 0
+          : savedCursorRows.single['cursor']! as int;
+      if (savedCursor != afterCursor) {
+        throw StateError('Sync cursor changed while the page was being fetched.');
+      }
+
+      for (final change in page.changes) {
+        final projectRows = await transaction.query(
+          'local_projects',
+          where: 'owner_id = ? AND project_id = ?',
+          whereArgs: [ownerId, change.projectId],
+          limit: 1,
+        );
+        if (projectRows.isEmpty) {
+          if (change.eventType != 'project.created') {
+            throw StateError(
+              'Cannot apply ${change.eventType} for uncached project ${change.projectId}.',
+            );
+          }
+          final title = change.changes['title'];
+          if (title is! String || title.isEmpty) {
+            throw const FormatException('Project-created event has no valid title.');
+          }
+          await transaction.insert(
+            'local_projects',
+            LocalProjectSnapshot(
+              ownerId: ownerId,
+              projectId: change.projectId,
+              title: title,
+              premise: _nullableString(change.changes, 'premise'),
+              genre: _nullableString(change.changes, 'genre'),
+              status: _stringValue(change.changes, 'status') ?? 'draft',
+              serverVersion: change.projectVersion,
+              updatedAt: change.createdAt,
+            ).toRow(),
+          );
+          continue;
+        }
+
+        final current = LocalProjectSnapshot.fromRow(projectRows.single);
+        if (change.projectVersion <= current.serverVersion) {
+          continue;
+        }
+
+        final pendingRows = await transaction.query(
+          'sync_outbox',
+          columns: ['changes_json'],
+          where: 'owner_id = ? AND project_id = ?',
+          whereArgs: [ownerId, change.projectId],
+        );
+        final locallyEditedFields = <String>{};
+        for (final row in pendingRows) {
+          final operation = OutboxOperation.fromRow({
+            ...row,
+            'operation_id': 'unused',
+            'owner_id': ownerId,
+            'project_id': change.projectId,
+            'base_version': 1,
+            'created_at': 0,
+            'attempts': 0,
+          });
+          locallyEditedFields.addAll(operation.changes.keys);
+        }
+
+        final updates = <String, Object?>{
+          'server_version': change.projectVersion,
+          'updated_at': change.createdAt.toUtc().millisecondsSinceEpoch,
+        };
+        for (final entry in change.changes.entries) {
+          if (locallyEditedFields.contains(entry.key)) {
+            continue;
+          }
+          switch (entry.key) {
+            case 'title':
+              if (entry.value is! String || (entry.value as String).isEmpty) {
+                throw const FormatException('Project title change is invalid.');
+              }
+              updates['title'] = entry.value;
+            case 'premise':
+              updates['premise'] = _nullableString(change.changes, 'premise');
+            case 'genre':
+              updates['genre'] = _nullableString(change.changes, 'genre');
+            case 'status':
+              if (entry.value is! String) {
+                throw const FormatException('Project status change is invalid.');
+              }
+              updates['status'] = entry.value;
+            default:
+              throw FormatException('Unsupported project field: ${entry.key}');
+          }
+        }
+        await transaction.update(
+          'local_projects',
+          updates,
+          where: 'owner_id = ? AND project_id = ?',
+          whereArgs: [ownerId, change.projectId],
+        );
+      }
+
+      await transaction.rawInsert(
+        'INSERT INTO sync_cursors(owner_id, cursor) VALUES(?, ?) '
+        'ON CONFLICT(owner_id) DO UPDATE SET cursor = excluded.cursor',
+        [ownerId, page.nextCursor],
+      );
+    });
+  }
+
+  String? _nullableString(Map<String, Object?> values, String key) {
+    final value = values[key];
+    if (value != null && value is! String) {
+      throw FormatException('Project field "$key" must be a string or null.');
+    }
+    return value as String?;
+  }
+
+  String? _stringValue(Map<String, Object?> values, String key) {
+    final value = values[key];
+    if (value == null) return null;
+    if (value is! String) {
+      throw FormatException('Project field "$key" must be a string.');
+    }
+    return value;
   }
 
   Future<void> saveCursor(String ownerId, int cursor) async {
