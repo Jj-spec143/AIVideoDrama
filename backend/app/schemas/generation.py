@@ -1,8 +1,6 @@
 """Input contracts for hierarchical season generation."""
 
-from typing import Literal
-
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.schemas.story import StorySchema
 
@@ -34,3 +32,17 @@ class SeasonArcPlan(StorySchema):
     middle: str = Field(min_length=1, max_length=2000)
     finale: str = Field(min_length=1, max_length=2000)
     arcs: list[SeasonArc] = Field(min_length=1, max_length=12)
+
+    @model_validator(mode="after")
+    def validate_arc_coverage(self) -> "SeasonArcPlan":
+        ordered = sorted(self.arcs, key=lambda arc: arc.episode_start)
+        expected_start = 1
+        for arc in ordered:
+            if arc.episode_start != expected_start:
+                raise ValueError("Season arcs must cover episodes 1-120 without gaps or overlaps")
+            if arc.episode_end < arc.episode_start:
+                raise ValueError("Season arc end must not precede its start")
+            expected_start = arc.episode_end + 1
+        if expected_start != 121:
+            raise ValueError("Season arcs must cover all 120 episodes")
+        return self
