@@ -117,16 +117,22 @@ def assemble_episode(manifest: EpisodeAssemblyManifest) -> MediaAssemblyResult:
     if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
         raise MediaAssemblyError("Both ffmpeg and ffprobe must be installed")
 
-    clip_metadata: list[dict[str, Any]] = []
     for clip in manifest.clips:
         metadata = _probe(clip)
-        if not any(stream.get("codec_type") == "video" for stream in metadata.get("streams", [])):
+        has_video = any(
+            stream.get("codec_type") == "video"
+            for stream in metadata.get("streams", [])
+        )
+        if not has_video:
             raise MediaAssemblyError(f"Input contains no video stream: {clip}")
-        clip_metadata.append(metadata)
 
     if manifest.audio is not None:
         audio_metadata = _probe(manifest.audio)
-        if not any(stream.get("codec_type") == "audio" for stream in audio_metadata.get("streams", [])):
+        has_audio = any(
+            stream.get("codec_type") == "audio"
+            for stream in audio_metadata.get("streams", [])
+        )
+        if not has_audio:
             raise MediaAssemblyError(f"Audio input contains no audio stream: {manifest.audio}")
 
     output = manifest.output.resolve()
@@ -240,7 +246,10 @@ def assemble_episode(manifest: EpisodeAssemblyManifest) -> MediaAssemblyResult:
             raise MediaAssemblyError("Rendered output must contain video and audio streams")
 
         actual_duration = _duration(result_metadata, candidate)
-        if abs(actual_duration - expected_duration) > manifest.validation_tolerance_seconds:
+        if (
+            abs(actual_duration - expected_duration)
+            > manifest.validation_tolerance_seconds
+        ):
             raise MediaAssemblyError(
                 "Rendered duration mismatch: "
                 f"expected {expected_duration:.3f}s, got {actual_duration:.3f}s"
