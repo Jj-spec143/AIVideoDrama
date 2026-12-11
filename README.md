@@ -9,6 +9,7 @@ The repository has moved from planning into the initial project-foundation miles
 - Product roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Technical master specification: [docs/TECHNICAL_SPEC.md](docs/TECHNICAL_SPEC.md)
 - Implementation backlog: [docs/IMPLEMENTATION_BACKLOG.md](docs/IMPLEMENTATION_BACKLOG.md)
+- Authentication decision: [ADR-0003 — OIDC API authentication](docs/adr/0003-oidc-api-authentication.md)
 - FastAPI backend scaffold: `backend/`
 - Flutter client shell: `apps/mobile/`
 - Backend CI workflow: `.github/workflows/backend-ci.yml`
