@@ -83,15 +83,17 @@ The live spike confirms that Temporal's parent/child workflows, activity retries
 | Operational responsibility | Operate/upgrade Temporal service and workers; monitor workflow/task queues | Own leases, heartbeats, retries, stale-job recovery, fairness, and schema evolution | Operate Redis and queue framework; still own workflow-level durability and recovery |
 | Fit for 120-episode long-running season jobs | Strong | Possible, but high custom orchestration burden | Possible with a workflow framework, but less direct than Temporal |
 
-**Provisional recommendation:** Continue with Temporal for the season-generation workflow prototype. The workflow's hierarchy, long-running execution, retry, query, cancellation, and worker replacement needs align closely with Temporal's native model. Do not treat this as final production adoption yet. Before accepting Temporal, add a test that kills the worker process without graceful shutdown and verifies server-side activity retry and idempotent completion; also document production persistence/HA, backup/restore, monitoring, upgrade, and worker-versioning procedures. If those operational requirements prove disproportionate, evaluate a maintained PostgreSQL workflow library against the same recovery tests rather than building an ad hoc queue.
+**Provisional recommendation:** Continue with Temporal for the season-generation workflow prototype. The workflow's hierarchy, long-running execution, retry, query, cancellation, and worker replacement needs align closely with Temporal's native model. Do not treat this as final production adoption yet. The abrupt-process recovery test now passes in CI: worker 1 commits the activity result and exits via `os._exit` before acknowledging completion; after Temporal detects the missed heartbeat, worker 2 receives the retry, the workflow completes, and PostgreSQL still contains exactly one row for the activity key. Production acceptance still requires documenting and validating persistence/HA, backup/restore, monitoring, upgrade, and worker-versioning procedures. If those operational requirements prove disproportionate, evaluate a maintained PostgreSQL workflow library against the same recovery tests rather than building an ad hoc queue.
+
+CI evidence for abrupt process recovery: push run [48784862973](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784862973) and PR run [48784870074](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48784870074) both pass quality, Docker build, clean PostgreSQL migrations, and the live Temporal integration suite.
 
 ## Acceptance checklist
 
 - [x] Parent workflow starts and creates child activities.
-- [ ] Workflow state survives worker process termination and restart.
+- [x] Workflow state survives abrupt worker-process termination and replacement-worker restart.
 - [x] Transient activity failure retries according to a documented policy.
 - [x] Re-delivered activity does not duplicate persisted output.
 - [x] Workflow state and progress can be queried.
 - [x] Workflow can be cancelled and cancellation is observable.
-- [x] Automated integration test exercises graceful worker recovery and idempotency.
+- [x] Automated integration tests exercise graceful and abrupt worker recovery plus idempotency.
 - [x] Operational comparison and provisional engine recommendation are documented.
