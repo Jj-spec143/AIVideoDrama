@@ -82,7 +82,7 @@ Acceptance:
 
 ## Milestone 1 — Repository and engineering foundation
 
-**Progress update (2026-12-11):** Initial scaffolding has been committed. The Flutter and backend CI workflows have been added; the first backend run failed before exposing step-level logs, so the cause remains unresolved. The Flutter workflow was still queued at the time of this update. Do not treat the milestone as complete until CI is green and the remaining infrastructure items are implemented.
+**Progress update (2026-12-11):** Initial scaffolding has been committed. The Flutter and backend CI workflows have been added, but both initial workflow runs failed at the job level without exposing step-level logs. The backend retry also failed without step details. The cause is not yet established, so these results do not prove an application-code failure or a passing build. Do not treat the milestone as complete until CI is green and the remaining infrastructure items are implemented.
 
 - [x] **P0** Create initial monorepo folder structure from the technical specification.
 - [x] **P0** Add development setup instructions and environment variable examples.
