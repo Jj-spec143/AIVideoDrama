@@ -7,7 +7,7 @@ import 'package:ai_video_drama/sync/outbox_operation.dart';
 import 'package:ai_video_drama/sync/outbox_sync_runner.dart';
 import 'package:ai_video_drama/sync/project_workspace_dependencies.dart';
 import 'package:ai_video_drama/sync/project_workspace_screen.dart';
-import 'package:ai_video_drama/sync/sync_coordinator.dart';
+import 'package:ai_video_drama/sync/sync_cycle_result.dart';
 
 class FakeWorkspaceRepository implements ProjectWorkspaceRepository {
   FakeWorkspaceRepository(this.projects, this.outbox);
