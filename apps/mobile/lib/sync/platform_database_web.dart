@@ -7,7 +7,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// SQLite in a shared worker. The database name is scoped to the current
 /// browser origin; it is not shared with native application storage.
 Future<Database> openPlatformOutboxDatabase({
-  DatabaseFactory? databaseFactory,
+  DatabaseFactory? factoryOverride,
 }) =>
-    (databaseFactory ?? databaseFactoryFfiWeb)
+    (factoryOverride ?? databaseFactoryFfiWeb)
         .openDatabase('ai_drama_sync.sqlite');
