@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-StoryDocumentType = Literal["series_bible", "season_outline", "episode_script"]
+StoryDocumentType = Literal["series_bible", "season_arc_plan", "season_outline", "episode_script"]
 
 
 class StoryDocumentCreate(BaseModel):
