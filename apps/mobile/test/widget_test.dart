@@ -10,7 +10,7 @@ void main() {
     );
 
     expect(find.text('DRAMA STUDIO'), findsOneWidget);
-    expect(find.text('Your next story\\nstarts here.'), findsOneWidget);
+    expect(find.text('Your next story\nstarts here.'), findsOneWidget);
     expect(find.text('Create project'), findsOneWidget);
     expect(find.text('No projects yet'), findsOneWidget);
   });
