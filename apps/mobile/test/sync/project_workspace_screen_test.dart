@@ -76,6 +76,14 @@ class FakeProjectSnapshotTransport implements ProjectSnapshotTransport {
   }) async => snapshot;
 }
 
+Future<void> pumpWorkspace(WidgetTester tester) async {
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 250)),
+  );
+  await tester.pump();
+}
+
 void main() {
   late OutboxStore store;
   late LocalProjectSnapshot initialProject;
@@ -151,7 +159,7 @@ void main() {
 
   testWidgets('loads owner projects from the repository', (tester) async {
     await tester.pumpWidget(workspace());
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     expect(find.text('Your projects'), findsOneWidget);
     expect(find.text('Original drama'), findsOneWidget);
@@ -160,13 +168,13 @@ void main() {
 
   testWidgets('rename performs an optimistic local edit and queues it', (tester) async {
     await tester.pumpWidget(workspace());
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     await tester.tap(find.byTooltip('Rename Original drama'));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
     await tester.enterText(find.byType(TextField), 'New drama title');
     await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     expect((await store.projectForOwner('owner-1', 'project-1'))!.title,
         'New drama title');
@@ -187,10 +195,10 @@ void main() {
       createdAt: DateTime.utc(2026, 12, 12, 2),
     );
     await tester.pumpWidget(workspace(events: events));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     await tester.tap(find.byTooltip('Sync now'));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     expect(events, ['pull', 'push']);
     expect(find.textContaining('1 changes uploaded'), findsOneWidget);
@@ -210,10 +218,10 @@ void main() {
     await tester.pumpWidget(
       workspace(events: events, pullFailure: StateError('network unavailable')),
     );
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     await tester.tap(find.byTooltip('Sync now'));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     expect(events, ['pull']);
     expect(find.textContaining('Sync did not complete:'), findsOneWidget);
@@ -244,11 +252,11 @@ void main() {
     );
 
     await tester.pumpWidget(workspace(serverSnapshot: server));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     expect(find.text('Project changes conflict'), findsOneWidget);
     await tester.tap(find.text('Use server version'));
-    await tester.pumpAndSettle();
+    await pumpWorkspace(tester);
 
     final cached = await store.projectForOwner('owner-1', 'project-1');
     expect(cached!.title, 'Authoritative server title');
