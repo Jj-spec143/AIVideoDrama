@@ -45,3 +45,46 @@ def validate_episode_numbers(numbers: list[int]) -> None:
         raise ValueError("Episode numbers must be unique")
     if any(number < 1 or number > 120 for number in numbers):
         raise ValueError("Episode numbers must be between 1 and 120")
+
+
+
+@dataclass(frozen=True)
+class SeriesBibleGenerationCommand:
+    """Owner-scoped request to generate and persist one series bible version."""
+
+    project_id: str
+    owner_user_id: str
+    version: int
+    brief: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class PersistSeriesBibleCommand:
+    """Validated series bible payload awaiting immutable persistence."""
+
+    project_id: str
+    owner_user_id: str
+    version: int
+    payload: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class PersistedStoryDocument:
+    document_id: str
+    version: int
+    content_hash: str
+
+
+@dataclass(frozen=True)
+class SeriesBibleGenerationResult:
+    workflow_id: str
+    document_id: str
+    version: int
+    content_hash: str
+
+
+@dataclass(frozen=True)
+class StoryGenerationProgress:
+    workflow_id: str
+    status: str
+    document_id: str | None = None
