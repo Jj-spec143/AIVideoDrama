@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'local_project_snapshot.dart';
 import 'outbox_operation.dart';
 import 'outbox_store.dart';
+import 'project_workspace_dependencies.dart';
 import 'sync_transport.dart';
 
 /// Offline-first project read repository.
@@ -10,7 +11,7 @@ import 'sync_transport.dart';
 /// The local SQLite cache is returned immediately when available. A successful
 /// remote read seeds missing cache rows; existing local rows are not overwritten
 /// because they may contain optimistic edits awaiting change-feed reconciliation.
-class ProjectRepository {
+class ProjectRepository implements ProjectWorkspaceRepository {
   const ProjectRepository({
     required OutboxStore store,
     required ProjectListTransport transport,
@@ -20,6 +21,7 @@ class ProjectRepository {
   final OutboxStore _store;
   final ProjectListTransport _transport;
 
+  @override
   Future<List<LocalProjectSnapshot>> getProjects(String ownerId) async {
     if (ownerId.trim().isEmpty) {
       throw ArgumentError.value(ownerId, 'ownerId', 'Must not be blank.');
@@ -44,6 +46,7 @@ class ProjectRepository {
   ///
   /// The caller supplies a stable operation ID so retries of the same user
   /// action are idempotent across app restarts.
+  @override
   Future<OutboxOperation> updateProjectTitle({
     required String ownerId,
     required String projectId,
