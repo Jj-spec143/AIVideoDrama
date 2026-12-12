@@ -1,5 +1,6 @@
 import 'local_project_snapshot.dart';
 import 'outbox_store.dart';
+import 'project_workspace_dependencies.dart';
 import 'sync_transport.dart';
 
 /// Coordinates remote snapshot retrieval with the durable local conflict resolver.
@@ -7,7 +8,7 @@ import 'sync_transport.dart';
 /// A fresh server snapshot is fetched for every user decision. If retrieval
 /// fails (including expired authentication or a deleted project), the outbox
 /// remains untouched so the user can retry or handle the error explicitly.
-class ProjectConflictRepository {
+class ProjectConflictRepository implements ProjectWorkspaceConflictResolver {
   const ProjectConflictRepository({
     required OutboxStore store,
     required ProjectSnapshotTransport transport,
@@ -17,6 +18,7 @@ class ProjectConflictRepository {
   final OutboxStore _store;
   final ProjectSnapshotTransport _transport;
 
+  @override
   Future<LocalProjectSnapshot> resolve({
     required String ownerId,
     required String projectId,
