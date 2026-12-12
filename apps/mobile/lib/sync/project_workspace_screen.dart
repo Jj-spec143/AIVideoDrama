@@ -113,9 +113,9 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Rename project'),
-        content: TextField(
+        content: TextFormField(
+          initialValue: project.title,
           autofocus: true,
-          controller: null,
           onChanged: (value) => editedTitle = value,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Project title'),
