@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:test_api/test_api.dart' show TestOn;
-
 @TestOn('browser')
+library;
+
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ai_video_drama/sync/local_project_snapshot.dart';
 import 'package:ai_video_drama/sync/outbox_store.dart';
