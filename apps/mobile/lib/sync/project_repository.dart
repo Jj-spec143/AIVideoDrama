@@ -32,7 +32,7 @@ class ProjectRepository {
         }
         await _store.cacheProjectIfAbsent(project);
       }
-      return _store.projectsForOwner(ownerId);
+      return await _store.projectsForOwner(ownerId);
     } on http.ClientException {
       if (cached.isNotEmpty) return cached;
       rethrow;
