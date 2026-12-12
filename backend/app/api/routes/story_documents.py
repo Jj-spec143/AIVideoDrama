@@ -18,6 +18,7 @@ from app.models.project import Project
 from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
+from app.schemas.generation import SeasonArcPlan
 from app.schemas.story import EpisodeScript, SeasonOutlineBatch, SeriesBible
 from app.schemas.story_document import StoryDocumentCreate, StoryDocumentRead
 
@@ -25,6 +26,7 @@ router = APIRouter(prefix="/projects/{project_id}/story-documents", tags=["story
 
 DOCUMENT_SCHEMAS = {
     "series_bible": SeriesBible,
+    "season_arc_plan": SeasonArcPlan,
     "season_outline": SeasonOutlineBatch,
     "episode_script": EpisodeScript,
 }
@@ -65,9 +67,9 @@ async def create_story_document(
         if payload.season_id is not None or payload.episode_id is not None:
             raise HTTPException(status_code=422, detail="Series bibles are project-scoped")
         scope_key = "project"
-    elif payload.document_type == "season_outline":
+    elif payload.document_type in {"season_arc_plan", "season_outline"}:
         if payload.season_id is None or payload.episode_id is not None:
-            raise HTTPException(status_code=422, detail="Season outlines require only season_id")
+            raise HTTPException(status_code=422, detail="Season documents require only season_id")
         season = await session.scalar(
             select(Season).where(
                 Season.id == payload.season_id,
@@ -101,8 +103,12 @@ async def create_story_document(
         ) from exc
 
     document_payload = validated.model_dump(mode="json")
-    if season is not None and document_payload["season_number"] != season.season_number:
-        raise HTTPException(status_code=422, detail="Outline season_number does not match season")
+    if (
+        season is not None
+        and payload.document_type in {"season_arc_plan", "season_outline"}
+        and document_payload["season_number"] != season.season_number
+    ):
+        raise HTTPException(status_code=422, detail="Document season_number does not match season")
     if episode is not None and document_payload["episode_number"] != episode.episode_number:
         raise HTTPException(status_code=422, detail="Script episode_number does not match episode")
 
