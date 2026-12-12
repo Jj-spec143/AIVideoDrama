@@ -15,9 +15,13 @@ Start a job with an explicitly selected immutable Series Bible version:
 }
 ```
 
-Query it with:
+Query job progress with:
 
 `GET /api/v1/projects/{project_id}/generation/season-arc/{request_id}`
+
+Retrieve the immutable plan through the existing story-document listing endpoint:
+
+`GET /api/v1/projects/{project_id}/story-documents?document_type=season_arc_plan&season_id={season_id}`
 
 Both endpoints require an authenticated project owner. Unknown and non-owned projects return the same 404 response. The start endpoint also verifies that the selected Series Bible version exists before scheduling work.
 
