@@ -1,3 +1,5 @@
+import 'package:http/http.dart' as http;
+
 import 'local_project_snapshot.dart';
 import 'outbox_store.dart';
 import 'sync_transport.dart';
@@ -31,7 +33,7 @@ class ProjectRepository {
         await _store.cacheProjectIfAbsent(project);
       }
       return _store.projectsForOwner(ownerId);
-    } catch (_) {
+    } on http.ClientException {
       if (cached.isNotEmpty) return cached;
       rethrow;
     }
