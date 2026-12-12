@@ -38,7 +38,7 @@ The M0.5 spike has an owner-scoped server change feed, a durable SQLite client o
 
 ## Explicitly not complete
 
-- Firebase Authentication has been selected, but the Firebase project and platform app registrations have not been configured.
+- Firebase Authentication has been selected and project ID `aidrama-98206` is now known; the API OIDC issuer/audience template is configured. Platform app registrations and generated Flutter client configuration are still outstanding.
 - Provider-specific sign-in, token refresh, secure token persistence, app-start session restoration, and logout lifecycle are not implemented.
 - The project workspace is an injected authenticated-session integration seam; the default app launch does not yet create a real signed-in session.
 - No live authenticated offline-edit-to-sync round trip has been demonstrated against the configured identity provider and API.
