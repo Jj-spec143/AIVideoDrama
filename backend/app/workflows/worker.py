@@ -8,8 +8,8 @@ from temporalio.worker import Worker
 from app.core.config import settings
 from app.services.text_generation import TextGenerationProvider
 from app.workflows.activities import persist_episode_outline
-from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
 from app.workflows.season_arc_generation import SeasonArcGenerationWorkflow
+from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
 from app.workflows.story_generation import (
     EpisodeGenerationWorkflow,
     SeasonGenerationWorkflow,
