@@ -88,3 +88,41 @@ class StoryGenerationProgress:
     workflow_id: str
     status: str
     document_id: str | None = None
+@dataclass(frozen=True)
+class SeasonArcGenerationCommand:
+    """Generate one season arc from an explicitly selected immutable bible version."""
+
+    project_id: str
+    owner_user_id: str
+    season_number: int
+    version: int
+    series_bible_version: int
+    request_fingerprint: str
+
+
+@dataclass(frozen=True)
+class PersistSeasonArcPlanCommand:
+    """Validated season arc plan awaiting immutable persistence."""
+
+    project_id: str
+    owner_user_id: str
+    season_number: int
+    version: int
+    series_bible_version: int
+    payload: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class SeasonArcGenerationResult:
+    workflow_id: str
+    document_id: str
+    version: int
+    content_hash: str
+
+
+@dataclass(frozen=True)
+class SeasonArcGenerationProgress:
+    workflow_id: str
+    status: str
+    request_fingerprint: str
+    document_id: str | None = None
