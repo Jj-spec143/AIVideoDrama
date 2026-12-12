@@ -102,13 +102,18 @@ Acceptance:
 
 **Identity-provider decision (2026-12-12):** Selected Firebase Authentication on Google's no-cost Spark plan, subject to its published quotas. The initial sign-in methods will be email/password and eligible no-cost federated methods; phone/SMS authentication is excluded to avoid per-message charges. ADR-0003 now records Firebase ID-token verification and the required issuer, audience, and public JWKS settings. The root `.env.example` contains the Firebase JWT verification template. The Firebase project and platform app registrations have not yet been created, so client SDK initialization, secure session restoration, and the live authenticated sync round trip remain blocked on the real Firebase project ID and generated per-platform configuration. Do not add service-account keys or enable Cloud Billing.
 
+**Progress update (2026-12-12):** Added the Web SQLite adapter using `sqflite_common_ffi_web`; the browser database image is persisted in IndexedDB through a shared worker. Added `docs/WEB_OFFLINE_STORAGE.md` and reconciled `docs/OFFLINE_SYNC_SPIKE.md` with the implementation. Flutter CI run [48937216559](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48937216559) passed analysis, tests, and Android, Web, Linux, Windows, macOS, and iOS build jobs on head `4831a8c`; the follow-up documentation commit does not change application code. A real-browser reload/account-isolation test and the authenticated live sync round trip remain acceptance gates; do not claim M0.5 complete.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
 - [x] Version conflict is surfaced without silent overwrite (runner retains conflicts; tested keep-local/use-server resolution UI).
 - [x] Server sync cursor resumes across paginated requests (implementation and backend API tests; Backend CI passed).
 - [x] Client sync cursor persists and resumes after app restart (native persistence and tests; Flutter CI passed).
-- [x] Remote change-feed pages apply atomically to the local project cache before the cursor advances (Flutter tests; CI validation pending).
+- [x] Remote change-feed pages apply atomically to the local project cache before the cursor advances (Flutter tests and passing CI run 48937216559).
+- [x] Web SQLite adapter configured to persist its database image in IndexedDB through a shared worker (Web build passes).
+- [ ] Verify Web persistence across a real browser reload and verify account isolation in browser storage.
+- [ ] Configure Firebase client sign-in, secure session restoration, refresh, and logout; complete a live authenticated offline-edit-to-sync round trip.
 
 ---
 
