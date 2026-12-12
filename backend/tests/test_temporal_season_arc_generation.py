@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.db.session import SessionFactory, engine
 from app.models.audit_event import AuditEvent
 from app.models.project import Project
+from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.services.mock_text_provider import MockTextGenerationProvider
@@ -99,6 +100,7 @@ async def test_season_arc_workflow_persists_identical_replays_once() -> None:
         )
         session.add(project)
         await session.flush()
+        session.add(Season(project_id=project.id, season_number=1))
         bible = StoryDocument(
             project_id=project.id,
             created_by_user_id=owner.id,
