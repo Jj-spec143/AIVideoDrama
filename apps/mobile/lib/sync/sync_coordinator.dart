@@ -25,7 +25,7 @@ class SyncCycleResult {
 /// the user retry without advancing the local cursor or silently pushing
 /// against an outdated view.
 class SyncCoordinator {
-  const SyncCoordinator({
+  SyncCoordinator({
     required ChangeFeedSyncRunner changeFeedRunner,
     required OutboxSyncRunner outboxRunner,
   })  : _changeFeedRunner = changeFeedRunner,
