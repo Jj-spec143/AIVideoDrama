@@ -6,6 +6,7 @@ test('offline edit survives a real reload and remains isolated by owner', async 
   await expect(page.getByText('Project title: Account A baseline')).toBeVisible();
 
   await page.getByRole('button', { name: 'Create offline edit for Account A' }).click();
+  await page.getByRole('button', { name: 'Create offline edit for Account A' }).click();
   await expect(page.getByText('Project title: Account A offline edit survived reload')).toBeVisible();
   await expect(page.getByText('Pending operations: 1')).toBeVisible();
 
