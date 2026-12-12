@@ -17,6 +17,7 @@ class ProjectWorkspaceScreen extends StatefulWidget {
     required this.outboxStore,
     required this.syncCoordinator,
     required this.conflictRepository,
+    this.onSignOut,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class ProjectWorkspaceScreen extends StatefulWidget {
   final ProjectWorkspaceOutbox outboxStore;
   final ProjectWorkspaceSync syncCoordinator;
   final ProjectWorkspaceConflictResolver conflictRepository;
+  final Future<void> Function()? onSignOut;
 
   @override
   State<ProjectWorkspaceScreen> createState() => _ProjectWorkspaceScreenState();
@@ -178,6 +180,12 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
             onPressed: _loading ? null : _loadProjects,
             icon: const Icon(Icons.refresh),
           ),
+          if (widget.onSignOut != null)
+            IconButton(
+              tooltip: 'Sign out',
+              onPressed: widget.onSignOut,
+              icon: const Icon(Icons.logout),
+            ),
           IconButton(
             tooltip: 'Sync now',
             onPressed: _syncing ? null : _syncNow,
