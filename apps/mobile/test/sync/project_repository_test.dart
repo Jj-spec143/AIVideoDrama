@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:http/http.dart' as http;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -67,7 +66,7 @@ void main() {
   test('returns cached projects when the remote service is unavailable', () async {
     await store.cacheProjectIfAbsent(project(title: 'Cached title'));
     final transport = FakeProjectListTransport([]);
-    transport.error = const SocketException('offline');
+    transport.error = http.ClientException('offline');
     final repository = ProjectRepository(store: store, transport: transport);
 
     final projects = await repository.getProjects('owner-1');
