@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_project_snapshot.dart';
-import 'outbox_operation.dart';
 import 'project_conflict_resolution_panel.dart';
 import 'project_workspace_dependencies.dart';
 
