@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from temporalio.exceptions import WorkflowAlreadyStartedError
 
@@ -14,6 +15,7 @@ from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
 from app.models.project import Project
+from app.models.season import Season
 from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
@@ -82,6 +84,7 @@ async def seed_owner_project_bible(sessions):
         session.add(project)
         await session.flush()
         session.add(Season(project_id=project.id, season_number=1))
+        assert season is not None
         session.add(
             StoryDocument(
                 project_id=project.id,
@@ -196,10 +199,6 @@ async def test_season_arc_plan_is_retrievable_through_story_document_api() -> No
     engine, sessions, override_session = await create_test_database()
     owner, project = await seed_owner_project_bible(sessions)
     async with sessions() as session:
-        from sqlalchemy import select
-
-        from app.models.season import Season
-
         season = await session.scalar(
             select(Season).where(
                 Season.project_id == project.id,
