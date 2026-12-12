@@ -119,7 +119,7 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
           onChanged: (value) => editedTitle = value,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Project title'),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
+          onFieldSubmitted: (value) => Navigator.of(context).pop(value),
         ),
         actions: [
           TextButton(
