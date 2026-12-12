@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ai_video_drama/sync/local_project_snapshot.dart';
 import 'package:ai_video_drama/sync/outbox_store.dart';
+import 'package:ai_video_drama/sync/outbox_sync_runner.dart';
+import 'package:ai_video_drama/sync/sync_transport.dart';
 
 void main() {
   test('IndexedDB-backed project, outbox, cursor and owner partition survive reopen',
@@ -63,4 +65,56 @@ void main() {
     expect(await restoredSession.projectsForOwner(ownerB), hasLength(1));
     expect(await restoredSession.pendingForOwner(ownerB), isEmpty);
   });
+  test('browser outbox retains a failed sync write for retry', () async {
+    final owner = 'browser-retry-${DateTime.now().microsecondsSinceEpoch}';
+    const projectId = 'retry-project';
+    final now = DateTime.now().toUtc();
+    final store = await OutboxStore.open();
+    addTearDown(store.close);
+    await store.cacheProjectIfAbsent(
+      LocalProjectSnapshot(
+        ownerId: owner,
+        projectId: projectId,
+        title: 'Before retry',
+        serverVersion: 1,
+        updatedAt: now,
+      ),
+    );
+    await store.editProjectOffline(
+      ownerId: owner,
+      projectId: projectId,
+      operationId: '$owner-op',
+      title: 'Pending browser edit',
+      createdAt: now,
+    );
+
+    final transport = _RetryTransport()..fail = true;
+    final runner = OutboxSyncRunner(store: store, transport: transport);
+    final failed = await runner.runOnce(owner);
+    expect(failed.failed, 1);
+    expect(await store.pendingForOwner(owner), hasLength(1));
+
+    transport.fail = false;
+    final retried = await runner.runOnce(owner);
+    expect(retried.acknowledged, 1);
+    expect(await store.pendingForOwner(owner), isEmpty);
+    expect(transport.attempts, 2);
+  });
+}
+
+class _RetryTransport implements SyncTransport {
+  bool fail = false;
+  int attempts = 0;
+
+  @override
+  Future<int> sendOperation({
+    required String projectId,
+    required String operationId,
+    required int baseVersion,
+    required Map<String, Object?> changes,
+  }) async {
+    attempts++;
+    if (fail) throw StateError('simulated offline browser transport');
+    return baseVersion + 1;
+  }
 }
