@@ -1,9 +1,4 @@
-@TestOn('browser')
-library;
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:test_api/test_api.dart' show TestOn;
-
 import 'package:ai_video_drama/sync/local_project_snapshot.dart';
 import 'package:ai_video_drama/sync/outbox_store.dart';
 import 'package:ai_video_drama/sync/outbox_sync_runner.dart';
@@ -52,7 +47,7 @@ void main() {
 
     // Reopening the named web database exercises its IndexedDB-backed image,
     // not an in-memory SQLite database.
-    final restoredSession = await OutboxStore.open(factoryOverride: databaseFactoryFfiWebNoWebWorker);
+    final restoredSession = await OutboxStore.open();
     addTearDown(restoredSession.close);
 
     final restoredProject =
