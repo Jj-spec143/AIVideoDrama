@@ -3,11 +3,9 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'local_project_snapshot.dart';
-import 'outbox_store.dart';
-import 'project_conflict_repository.dart';
+import 'outbox_operation.dart';
 import 'project_conflict_resolution_panel.dart';
-import 'project_repository.dart';
-import 'sync_coordinator.dart';
+import 'project_workspace_dependencies.dart';
 
 /// Project list and manual synchronization surface for an authenticated session.
 ///
@@ -24,10 +22,10 @@ class ProjectWorkspaceScreen extends StatefulWidget {
   });
 
   final String ownerId;
-  final ProjectRepository repository;
-  final OutboxStore outboxStore;
-  final SyncCoordinator syncCoordinator;
-  final ProjectConflictRepository conflictRepository;
+  final ProjectWorkspaceRepository repository;
+  final ProjectWorkspaceOutbox outboxStore;
+  final ProjectWorkspaceSync syncCoordinator;
+  final ProjectWorkspaceConflictResolver conflictRepository;
 
   @override
   State<ProjectWorkspaceScreen> createState() => _ProjectWorkspaceScreenState();
