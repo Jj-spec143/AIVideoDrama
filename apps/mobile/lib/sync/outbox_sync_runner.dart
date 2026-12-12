@@ -15,10 +15,9 @@ class SyncRunResult {
 
 class OutboxSyncRunner {
   const OutboxSyncRunner({
-    required OutboxStore store,
-    required SyncTransport transport,
-  })  : _store = store,
-        _transport = transport;
+    required this._store,
+    required this._transport,
+  });
 
   final OutboxStore _store;
   final SyncTransport _transport;
