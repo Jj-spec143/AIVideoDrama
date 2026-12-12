@@ -95,7 +95,7 @@ jobs:
           Set-Content -Path $gradleFile -Value $updated -NoNewline
       - name: Prepare SQLite Web runtime
         if: matrix.target == 'web'
-        run: dart run sqflite_common_ffi_web:setup
+        run: dart run sqflite_common_ffi_web:setup --force
       - name: Build Android
         if: matrix.target == 'apk'
         run: flutter build apk
@@ -131,7 +131,7 @@ jobs:
         run: flutter pub get
       - name: Prepare SQLite Web runtime
         run: |
-          dart run sqflite_common_ffi_web:setup
+          dart run sqflite_common_ffi_web:setup --force
           # flutter test serves browser suites from /web; stage the worker and WASM
           # beside the generated test page so the worker URL resolves in Chrome.
           cp web/sqflite_sw.js web/sqlite3.wasm test/web/
