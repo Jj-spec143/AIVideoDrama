@@ -100,8 +100,12 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
       }
       await _loadProjects();
     } catch (error) {
-      if (mounted) setState(() => _error = 'Sync did not complete: $error');
+      // Refresh cached projects first: _loadProjects clears stale errors when
+      // it starts, so publish the sync failure only after that refresh.
       await _loadProjects();
+      if (mounted) {
+        setState(() => _error = 'Sync did not complete: $error');
+      }
     } finally {
       if (mounted) setState(() => _syncing = false);
     }
