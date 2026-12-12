@@ -96,6 +96,8 @@ Acceptance:
 
 **Progress update (2026-12-12):** Extended `ProjectRepository` with an offline-first project-title update operation. It validates account/project/operation identity and nonblank titles, then delegates to the existing SQLite transaction that updates the cached project and enqueues its idempotent outbox operation atomically. Added repository tests for optimistic local visibility, operation replay, operation-ID payload mismatch, account isolation, and invalid titles. This closes the repository-level title-edit write slice; project creation, editing additional metadata fields, sign-in/session wiring, and UI integration remain open. CI validation is running for the current branch head.
 
+**Progress update (2026-12-12):** Added an injectable Flutter project workspace screen that reads through `ProjectRepository`, supports optimistic offline title edits with UUID operation IDs, exposes manual refresh and pull-before-push sync, reports sync outcomes, and presents the conflict-resolution panel for projects with queued 409 conflicts. The app shell accepts a workspace supplied by the authenticated session layer. This remains an integration seam rather than a fake sign-in: no identity provider or application session bootstrap is configured, so the default app launch remains on the starter screen until that layer supplies an owner-scoped workspace. Real-session end-to-end wiring remains open.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
