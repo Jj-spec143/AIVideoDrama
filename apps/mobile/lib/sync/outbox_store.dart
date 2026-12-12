@@ -241,6 +241,15 @@ class OutboxStore {
       throw ArgumentError('Server snapshot does not match the conflict owner/project.');
     }
     await _database.transaction((transaction) async {
+      final cachedProjectRows = await transaction.query(
+        'local_projects',
+        where: 'owner_id = ? AND project_id = ?',
+        whereArgs: [ownerId, projectId],
+        limit: 1,
+      );
+      if (cachedProjectRows.isEmpty) {
+        throw StateError('Project must be cached before its conflict can be resolved.');
+      }
       final queuedRows = await transaction.query(
         'sync_outbox',
         where: 'owner_id = ? AND project_id = ?',
