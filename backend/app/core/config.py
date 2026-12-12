@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     oidc_jwks_url: str | None = None
     temporal_address: str = "localhost:7233"
     temporal_task_queue: str = "aivideodrama-story-generation"
+    hf_api_token: str | None = None
+    hf_model: str | None = None
+    hf_base_url: str = "https://router.huggingface.co/v1/chat/completions"
+    hf_timeout_seconds: float = 120
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
