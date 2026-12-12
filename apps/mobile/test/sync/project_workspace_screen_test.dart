@@ -121,10 +121,9 @@ class FakeWorkspaceConflictResolver
 }
 
 Future<void> pumpWorkspace(WidgetTester tester) async {
-  // The workspace dependencies are deterministic fakes, so normal widget-test
-  // pumping is sufficient; no real-time wait or SQLite FFI event loop is used.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 1));
+  // The workspace dependencies are deterministic fakes. Settle route, dialog,
+  // and progress animations without waiting on SQLite FFI or wall-clock time.
+  await tester.pumpAndSettle();
 }
 
 void main() {
