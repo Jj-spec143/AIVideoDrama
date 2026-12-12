@@ -65,8 +65,8 @@ The native SQLite tests use in-memory databases for repository behavior and a te
 
 ## Next acceptance gates
 
-1. Configure the Firebase project and platform app registrations; do not add service-account keys or enable Cloud Billing for this client integration.
-2. Implement Firebase sign-in, secure token/session restoration, refresh, and logout.
-3. Add browser-level tests for IndexedDB/SQLite persistence across page reload and per-account data isolation.
+1. Register the Android, iOS, and Web apps (as applicable) in Firebase project `aidrama-98206` and obtain the generated Flutter client configuration; do not add service-account keys or enable Cloud Billing.
+2. Add FlutterFire initialization and Firebase sign-in, secure session restoration, ID-token refresh, and logout.
+3. Add browser-level tests that prove IndexedDB/SQLite data survives a real page reload and is isolated between signed-in accounts.
 4. Demonstrate an authenticated offline edit, reconnect, pull-before-push cycle, server acknowledgement, and conflict recovery.
 5. Add lifecycle/connectivity-driven retries and verify interrupted-network recovery.
