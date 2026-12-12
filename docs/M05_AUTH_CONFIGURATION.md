@@ -34,6 +34,19 @@ must match the platform being built. These values are public client
 configuration, not server credentials. Never add a service-account JSON,
 private key, or Admin SDK credential to the Flutter app or repository.
 
+## API endpoint configuration
+
+The authenticated workspace also requires the deployed API origin at build time:
+
+```sh
+--dart-define=API_BASE_URL=https://<your-api-host>
+```
+
+Use the HTTPS origin for deployed environments. The app validates that this
+value is an HTTP(S) URI before constructing the authenticated project
+repository and sync coordinator. Without it, the user can sign in but sees a
+clear setup screen rather than an unusable or unauthenticated workspace.
+
 ## Session and API behavior
 
 - Firebase SDK owns persisted session state and refresh-token handling.
@@ -52,14 +65,12 @@ private key, or Admin SDK credential to the Flutter app or repository.
 This adapter is not a claim that Issue #8 or #9 is complete. Before acceptance:
 1. Register all three platform apps and verify each configuration against the
    Firebase Console.
-2. Wire the session into the app's authenticated route and create the
-   workspace using the current Firebase UID.
-3. Add deterministic auth lifecycle tests and Firebase Auth Emulator coverage.
-4. Verify Android/iOS/Web sign-in, restart restoration, token refresh, logout,
+2. Add deterministic auth lifecycle tests and Firebase Auth Emulator coverage.
+3. Verify Android/iOS/Web sign-in, restart restoration, token refresh, logout,
    and account switching.
-5. Add real-browser IndexedDB reload and offline-sync tests, including two
+4. Add real-browser IndexedDB reload and offline-sync tests, including two
    emulator accounts, interrupted connectivity, and conflict recovery.
-6. Record platform/browser versions and evidence in the issues.
+5. Record platform/browser versions and evidence in the issues.
 
 Browser storage may be cleared or evicted by the user, browser policy, or
 private-browsing mode. The application must describe this as local cache
