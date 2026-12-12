@@ -92,6 +92,8 @@ Acceptance:
 
 **Progress update (2026-12-12):** Added `SyncCoordinator` to run one owner-scoped cycle in pull-then-push order. A failed change-feed pull prevents queued writes from being sent; the coordinator exposes idle/syncing/complete/failed state and the last error, rejects overlapping cycles, and validates the owner ID. Tests cover pull-before-push ordering, failed-pull safety, overlap rejection, and invalid owner handling. This is the orchestration layer only: app-session wiring, visible sync controls, automatic connectivity/lifecycle triggers, and durable Web storage remain open.
 
+**Progress update (2026-12-12):** Added the first offline-first project read repository slice. The authenticated project-list transport maps the owner-scoped `GET /api/v1/projects` response into local snapshots; the repository reads the account-scoped SQLite cache, seeds only missing rows from the remote response, and falls back to cached data when the network is unavailable. Existing cached rows are deliberately not overwritten by list refreshes, preserving optimistic local edits until the change feed reconciles them. Repository tests cover cache seeding, offline fallback, stale remote data protection, account isolation, and invalid owner IDs. This is read-path integration only; project creation/edit UI, provider-backed sign-in/session lifecycle, and durable Web storage remain open.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
