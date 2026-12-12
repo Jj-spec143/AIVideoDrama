@@ -6,8 +6,9 @@ import 'outbox_operation.dart';
 import 'platform_database.dart';
 import 'local_project_snapshot.dart';
 import 'project_change.dart';
+import 'project_workspace_dependencies.dart';
 
-class OutboxStore {
+class OutboxStore implements ProjectWorkspaceOutbox {
   OutboxStore(this._database);
 
   final Database _database;
@@ -188,6 +189,7 @@ class OutboxStore {
     });
   }
 
+  @override
   Future<List<OutboxOperation>> pendingForOwner(String ownerId) async {
     final rows = await _database.query(
       'sync_outbox',
