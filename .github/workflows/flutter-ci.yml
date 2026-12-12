@@ -32,3 +32,7 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
+      - name: Prepare SQLite Web runtime
+        run: dart run sqflite_common_ffi_web:setup
+      - name: Build Web
+        run: flutter build web --release
