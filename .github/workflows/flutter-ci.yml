@@ -79,6 +79,20 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
       - name: Generate Flutter platform projects
         run: flutter create --project-name ai_video_drama --platforms=android,ios,web,windows,macos,linux .
+      - name: Set Firebase Auth Android minimum SDK
+        if: matrix.target == 'apk'
+        shell: pwsh
+        run: |
+          $gradleFile = "android/app/build.gradle.kts"
+          if (-not (Test-Path $gradleFile)) {
+            throw "Expected generated Android Gradle Kotlin DSL file at $gradleFile"
+          }
+          $gradle = Get-Content $gradleFile -Raw
+          $updated = $gradle -replace 'minSdk = flutter.minSdkVersion', 'minSdk = 24'
+          if ($updated -eq $gradle -and $gradle -notmatch 'minSdk = 24') {
+            throw "Could not set Android minSdk to 24; Flutter template changed."
+          }
+          Set-Content -Path $gradleFile -Value $updated -NoNewline
       - name: Prepare SQLite Web runtime
         if: matrix.target == 'web'
         run: dart run sqflite_common_ffi_web:setup
