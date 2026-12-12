@@ -23,130 +23,7 @@ class FakeProjectListTransport implements ProjectListTransport {
     return projects.where((project) => project.ownerId == ownerId).toList();
   }
 
-  test('updates a project optimistically and enqueues one sync operation', () async {
-    await store.cacheProjectIfAbsent(project(title: 'Before edit'));
-    final repository = ProjectRepository(
-      store: store,
-      transport: FakeProjectListTransport([]),
-    );
 
-    final operation = await repository.updateProjectTitle(
-      ownerId: 'owner-1',
-      projectId: 'project-1',
-      operationId: 'operation-1',
-      title: '  Updated title  ',
-      createdAt: DateTime.utc(2026, 12, 12, 1),
-    );
-
-    expect(operation.baseVersion, 1);
-    expect(operation.changes, {'title': 'Updated title'});
-    expect((await store.projectForOwner('owner-1', 'project-1'))!.title,
-        'Updated title');
-    expect(await store.pendingForOwner('owner-1'), hasLength(1));
-  });
-
-  test('replaying the same repository write is idempotent', () async {
-    await store.cacheProjectIfAbsent(project());
-    final repository = ProjectRepository(
-      store: store,
-      transport: FakeProjectListTransport([]),
-    );
-    final arguments = {
-      'ownerId': 'owner-1',
-      'projectId': 'project-1',
-      'operationId': 'operation-replay',
-      'title': 'Updated once',
-      'createdAt': DateTime.utc(2026, 12, 12, 2),
-    };
-
-    final first = await repository.updateProjectTitle(
-      ownerId: arguments['ownerId']!,
-      projectId: arguments['projectId']!,
-      operationId: arguments['operationId']!,
-      title: arguments['title']!,
-      createdAt: arguments['createdAt']! as DateTime,
-    );
-    final replay = await repository.updateProjectTitle(
-      ownerId: arguments['ownerId']!,
-      projectId: arguments['projectId']!,
-      operationId: arguments['operationId']!,
-      title: arguments['title']!,
-      createdAt: arguments['createdAt']! as DateTime,
-    );
-
-    expect(replay.operationId, first.operationId);
-    expect(await store.pendingForOwner('owner-1'), hasLength(1));
-  });
-
-  test('rejects operation ID reuse with a different title', () async {
-    await store.cacheProjectIfAbsent(project());
-    final repository = ProjectRepository(
-      store: store,
-      transport: FakeProjectListTransport([]),
-    );
-    await repository.updateProjectTitle(
-      ownerId: 'owner-1',
-      projectId: 'project-1',
-      operationId: 'operation-reused',
-      title: 'First title',
-      createdAt: DateTime.utc(2026, 12, 12, 3),
-    );
-
-    await expectLater(
-      repository.updateProjectTitle(
-        ownerId: 'owner-1',
-        projectId: 'project-1',
-        operationId: 'operation-reused',
-        title: 'Different title',
-        createdAt: DateTime.utc(2026, 12, 12, 4),
-      ),
-      throwsStateError,
-    );
-    expect((await store.projectForOwner('owner-1', 'project-1'))!.title,
-        'First title');
-  });
-
-  test('rejects edits to projects outside the active account cache', () async {
-    await store.cacheProjectIfAbsent(project(owner: 'owner-1'));
-    final repository = ProjectRepository(
-      store: store,
-      transport: FakeProjectListTransport([]),
-    );
-
-    await expectLater(
-      repository.updateProjectTitle(
-        ownerId: 'owner-2',
-        projectId: 'project-1',
-        operationId: 'operation-other-owner',
-        title: 'Must not leak',
-        createdAt: DateTime.utc(2026, 12, 12, 5),
-      ),
-      throwsStateError,
-    );
-    expect(await store.pendingForOwner('owner-2'), isEmpty);
-  });
-
-  test('rejects blank titles before writing', () async {
-    await store.cacheProjectIfAbsent(project());
-    final repository = ProjectRepository(
-      store: store,
-      transport: FakeProjectListTransport([]),
-    );
-
-    await expectLater(
-      repository.updateProjectTitle(
-        ownerId: 'owner-1',
-        projectId: 'project-1',
-        operationId: 'operation-blank',
-        title: '  ',
-        createdAt: DateTime.utc(2026, 12, 12, 6),
-      ),
-      throwsArgumentError,
-    );
-    expect(await store.pendingForOwner('owner-1'), isEmpty);
-  });
-
-}
 
 void main() {
   late OutboxStore store;
@@ -225,4 +102,120 @@ void main() {
 
     await expectLater(repository.getProjects(' '), throwsArgumentError);
   });
+
+  test('updates a project optimistically and enqueues one sync operation', () async {
+    await store.cacheProjectIfAbsent(project(title: 'Before edit'));
+    final repository = ProjectRepository(
+      store: store,
+      transport: FakeProjectListTransport([]),
+    );
+
+    final operation = await repository.updateProjectTitle(
+      ownerId: 'owner-1',
+      projectId: 'project-1',
+      operationId: 'operation-1',
+      title: '  Updated title  ',
+      createdAt: DateTime.utc(2026, 12, 12, 1),
+    );
+
+    expect(operation.baseVersion, 1);
+    expect(operation.changes, {'title': 'Updated title'});
+    expect((await store.projectForOwner('owner-1', 'project-1'))!.title,
+        'Updated title');
+    expect(await store.pendingForOwner('owner-1'), hasLength(1));
+  });
+
+  test('replaying the same repository write is idempotent', () async {
+    await store.cacheProjectIfAbsent(project());
+    final repository = ProjectRepository(
+      store: store,
+      transport: FakeProjectListTransport([]),
+    );
+    final first = await repository.updateProjectTitle(
+      ownerId: 'owner-1',
+      projectId: 'project-1',
+      operationId: 'operation-replay',
+      title: 'Updated once',
+      createdAt: DateTime.utc(2026, 12, 12, 2),
+    );
+    final replay = await repository.updateProjectTitle(
+      ownerId: 'owner-1',
+      projectId: 'project-1',
+      operationId: 'operation-replay',
+      title: 'Updated once',
+      createdAt: DateTime.utc(2026, 12, 12, 2),
+    );
+
+    expect(replay.operationId, first.operationId);
+    expect(await store.pendingForOwner('owner-1'), hasLength(1));
+  });
+
+  test('rejects operation ID reuse with a different title', () async {
+    await store.cacheProjectIfAbsent(project());
+    final repository = ProjectRepository(
+      store: store,
+      transport: FakeProjectListTransport([]),
+    );
+    await repository.updateProjectTitle(
+      ownerId: 'owner-1',
+      projectId: 'project-1',
+      operationId: 'operation-reused',
+      title: 'First title',
+      createdAt: DateTime.utc(2026, 12, 12, 3),
+    );
+
+    await expectLater(
+      repository.updateProjectTitle(
+        ownerId: 'owner-1',
+        projectId: 'project-1',
+        operationId: 'operation-reused',
+        title: 'Different title',
+        createdAt: DateTime.utc(2026, 12, 12, 4),
+      ),
+      throwsStateError,
+    );
+    expect((await store.projectForOwner('owner-1', 'project-1'))!.title,
+        'First title');
+  });
+
+  test('rejects edits to projects outside the active account cache', () async {
+    await store.cacheProjectIfAbsent(project(owner: 'owner-1'));
+    final repository = ProjectRepository(
+      store: store,
+      transport: FakeProjectListTransport([]),
+    );
+
+    await expectLater(
+      repository.updateProjectTitle(
+        ownerId: 'owner-2',
+        projectId: 'project-1',
+        operationId: 'operation-other-owner',
+        title: 'Must not leak',
+        createdAt: DateTime.utc(2026, 12, 12, 5),
+      ),
+      throwsStateError,
+    );
+    expect(await store.pendingForOwner('owner-2'), isEmpty);
+  });
+
+  test('rejects blank titles before writing', () async {
+    await store.cacheProjectIfAbsent(project());
+    final repository = ProjectRepository(
+      store: store,
+      transport: FakeProjectListTransport([]),
+    );
+
+    await expectLater(
+      repository.updateProjectTitle(
+        ownerId: 'owner-1',
+        projectId: 'project-1',
+        operationId: 'operation-blank',
+        title: '  ',
+        createdAt: DateTime.utc(2026, 12, 12, 6),
+      ),
+      throwsArgumentError,
+    );
+    expect(await store.pendingForOwner('owner-1'), isEmpty);
+  });
+
 }
