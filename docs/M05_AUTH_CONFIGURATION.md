@@ -75,3 +75,18 @@ This adapter is not a claim that Issue #8 or #9 is complete. Before acceptance:
 Browser storage may be cleared or evicted by the user, browser policy, or
 private-browsing mode. The application must describe this as local cache
 behavior, not permanent storage.
+
+## Browser reload acceptance harness
+
+The dedicated Playwright job builds `tool/browser_e2e/main.dart` as a separate
+test-only Flutter Web entry point and serves it on a stable local origin. The
+browser test writes an offline edit through the production `OutboxStore`,
+reloads the actual page, verifies the edit and single queued operation remain,
+and switches between two owner partitions to verify cached project, outbox,
+and cursor isolation.
+
+This is a storage-boundary acceptance test. It does **not** simulate Firebase
+sign-in, prove Firebase account-switch lifecycle, contact the authenticated
+API, or claim server acknowledgement/conflict recovery. Those remain open
+acceptance work for Issues #8 and #9 and require Firebase Auth Emulator plus
+an authenticated API integration environment.
