@@ -130,17 +130,17 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
       ..textContent = label
       ..style.cssText =
           'margin: 12px 12px 12px 0; padding: 10px 14px; cursor: pointer;';
-    button.addEventListener('click', (web.Event _) => onPressed().toJS);
+    button.addEventListener('click', ((web.Event _) { onPressed(); }).toJS);
     _domRoot.append(button);
   }
 
   void _renderDom() {
     _domValues['selected-owner']?.textContent = 'Selected owner: $_selectedOwner';
-    _domValues['project-title']?.text =
+    _domValues['project-title']?.textContent =
         'Project title: ${_project?.title ?? 'not found'}';
-    _domValues['pending-count']?.text = 'Pending operations: $_pendingCount';
-    _domValues['sync-cursor']?.text = 'Sync cursor: $_cursor';
-    _domValues['harness-error']?.text =
+    _domValues['pending-count']?.textContent = 'Pending operations: $_pendingCount';
+    _domValues['sync-cursor']?.textContent = 'Sync cursor: $_cursor';
+    _domValues['harness-error']?.textContent =
         _error == null ? '' : 'Harness error: $_error';
   }
 
