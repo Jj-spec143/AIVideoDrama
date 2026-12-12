@@ -137,3 +137,35 @@ jobs:
           cp web/sqflite_sw.js web/sqlite3.wasm test/web/
       - name: Verify IndexedDB-backed outbox survives database reopen
         run: flutter test --platform chrome test/web/indexeddb_persistence_test.dart
+
+  web-browser-reload-e2e:
+    name: Web browser reload acceptance
+    # Pin to a Playwright-supported image; ubuntu-latest currently resolves to 26.04.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Prepare SQLite Web runtime
+        run: dart run sqflite_common_ffi_web:setup --force
+      - name: Build browser acceptance harness
+        run: flutter build web --release --target=tool/browser_e2e/main.dart
+      - name: Install Playwright dependencies
+        run: npm install
+        working-directory: apps/mobile/e2e
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/mobile/e2e
+      - name: Verify page reload and owner partition isolation
+        run: npm test
+        working-directory: apps/mobile/e2e
