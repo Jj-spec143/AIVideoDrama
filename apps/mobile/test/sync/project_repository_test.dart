@@ -89,10 +89,10 @@ void main() {
   test('does not fall back to another account cache', () async {
     await store.cacheProjectIfAbsent(project(owner: 'owner-1'));
     final transport = FakeProjectListTransport([]);
-    transport.error = const SocketException('offline');
+    transport.error = http.ClientException('offline');
     final repository = ProjectRepository(store: store, transport: transport);
 
-    await expectLater(repository.getProjects('owner-2'), throwsA(isA<SocketException>()));
+    await expectLater(repository.getProjects('owner-2'), throwsA(isA<http.ClientException>()));
   });
 
   test('rejects blank owner IDs before reading remote data', () async {
