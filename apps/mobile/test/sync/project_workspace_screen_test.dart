@@ -77,11 +77,16 @@ class FakeProjectSnapshotTransport implements ProjectSnapshotTransport {
 }
 
 Future<void> pumpWorkspace(WidgetTester tester) async {
-  await tester.pump();
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 250)),
-  );
-  await tester.pump();
+  // SQLite FFI work completes on the real async event loop, not the widget
+  // test's fake clock. Pump between short real-time waits so each async
+  // repository/sync continuation can rebuild before the next interaction.
+  for (var attempt = 0; attempt < 40; attempt++) {
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
 }
 
 void main() {
