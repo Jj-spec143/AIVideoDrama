@@ -4,7 +4,7 @@
 
 This spike provides deterministic assembly of an ordered list of local video clips with an optional soundtrack. It normalizes video dimensions, frame rate, and pixel format, concatenates clips, muxes AAC audio (or generated silence), then validates output streams, dimensions, and duration with `ffprobe`.
 
-The assembler is a manifest-driven, short-lived worker process. It is not yet connected to Temporal, a production queue, object storage, or the episode production API.
+The assembler is a manifest-driven worker operation. It is exposed through the `assemble_episode_media` Temporal activity and `EpisodeMediaAssemblyWorkflow`, both registered in the shared worker entrypoint. The activity executes FFmpeg in a background thread so the worker event loop remains responsive. The workflow uses a 30-minute activity timeout and a bounded three-attempt retry policy. It is not yet connected to object storage or the episode production API.
 
 ## Runtime requirement
 
@@ -52,6 +52,6 @@ The process exits with status 0 and prints a JSON result after validation. It ex
 
 ## CI fixtures and limitations
 
-The tests generate short color-bar video clips and a sine-wave audio fixture at runtime with FFmpeg. These are synthetic test assets created by the project, not downloaded third-party footage. Tests cover concatenation, audio muxing, metadata/duration validation, missing and corrupt inputs, repeat execution, cleanup, and the CLI entrypoint.
+The tests generate short color-bar video clips and a sine-wave audio fixture at runtime with FFmpeg. These are synthetic test assets created by the project, not downloaded third-party footage. Unit tests cover concatenation, audio muxing, metadata/duration validation, missing and corrupt inputs, repeat execution, cleanup, and the CLI entrypoint. A live Temporal integration test executes the assembly workflow with a real worker and validates the returned output metadata.
 
-This is a technical spike, not production media infrastructure. Before production use, add a dedicated worker image with a pinned FFmpeg build, resource/time limits, cancellation and progress reporting, object-storage staging, checksums/provenance, codec/profile configuration, and integration with durable job state.
+This is a technical spike, not production media infrastructure. Before production use, pin the FFmpeg build and image digest; add CPU/memory/resource limits, subprocess cancellation and progress heartbeats, object-storage staging, checksums/provenance, codec/profile configuration, and episode API/job-state integration. The current activity does not yet emit progress heartbeats while FFmpeg is running.
