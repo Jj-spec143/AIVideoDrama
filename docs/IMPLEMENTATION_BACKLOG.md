@@ -94,6 +94,8 @@ Acceptance:
 
 **Progress update (2026-12-12):** Added the first offline-first project read repository slice. The authenticated project-list transport maps the owner-scoped `GET /api/v1/projects` response into local snapshots; the repository reads the account-scoped SQLite cache, seeds only missing rows from the remote response, and falls back to cached data when the network is unavailable. Existing cached rows are deliberately not overwritten by list refreshes, preserving optimistic local edits until the change feed reconciles them. Repository tests cover cache seeding, offline fallback, stale remote data protection, account isolation, and invalid owner IDs. This is read-path integration only; project creation/edit UI, provider-backed sign-in/session lifecycle, and durable Web storage remain open.
 
+**Progress update (2026-12-12):** Extended `ProjectRepository` with an offline-first project-title update operation. It validates account/project/operation identity and nonblank titles, then delegates to the existing SQLite transaction that updates the cached project and enqueues its idempotent outbox operation atomically. Added repository tests for optimistic local visibility, operation replay, operation-ID payload mismatch, account isolation, and invalid titles. This closes the repository-level title-edit write slice; project creation, editing additional metadata fields, sign-in/session wiring, and UI integration remain open. CI validation is running for the current branch head.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
