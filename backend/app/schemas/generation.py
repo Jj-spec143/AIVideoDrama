@@ -69,3 +69,23 @@ class SeriesBibleGenerationProgressResponse(StorySchema):
     workflow_id: str
     status: str
     document_id: str | None = None
+class SeasonArcGenerationRequest(StorySchema):
+    request_id: UUID
+    version: int = Field(ge=1)
+    season_number: int = Field(ge=1, le=100)
+    series_bible_version: int = Field(ge=1)
+
+
+class SeasonArcGenerationAccepted(StorySchema):
+    workflow_id: str
+    version: int
+    status: Literal["started", "already_started"]
+
+
+class SeasonArcGenerationProgressResponse(StorySchema):
+    workflow_id: str
+    status: str
+    request_fingerprint: str
+    document_id: str | None = None
+    version: int | None = None
+    content_hash: str | None = None
