@@ -90,6 +90,8 @@ Acceptance:
 
 **Progress update (2026-12-12):** Added authenticated pull transport and a change-feed runner. Remote project create/update/archive events are validated and applied to the owner-scoped SQLite cache in a single transaction with the page cursor. Invalid events, missing prerequisite project snapshots, or a concurrent cursor change roll back the whole page; pending local fields are preserved rather than overwritten by remote updates. Added coverage for create/update application, optimistic local-field preservation, and cursor rollback on failed application. Existing SQLite databases are upgraded in place with premise, genre, and status columns.
 
+**Progress update (2026-12-12):** Added `SyncCoordinator` to run one owner-scoped cycle in pull-then-push order. A failed change-feed pull prevents queued writes from being sent; the coordinator exposes idle/syncing/complete/failed state and the last error, rejects overlapping cycles, and validates the owner ID. Tests cover pull-before-push ordering, failed-pull safety, overlap rejection, and invalid owner handling. This is the orchestration layer only: app-session wiring, visible sync controls, automatic connectivity/lifecycle triggers, and durable Web storage remain open.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
