@@ -61,6 +61,24 @@ def bible_fixture() -> dict[str, object]:
     }
 
 
+class TransientOnceMockProvider(MockTextGenerationProvider):
+    """Fail the first request once, then return deterministic fixtures."""
+
+    def __init__(self, response: dict[str, object]) -> None:
+        super().__init__([response, response])
+        self.attempts = 0
+
+    async def generate_structured(self, output_schema, prompt, *, context=None):
+        self.attempts += 1
+        if self.attempts == 1:
+            raise RuntimeError("temporary provider outage")
+        return await super().generate_structured(
+            output_schema,
+            prompt,
+            context=context,
+        )
+
+
 def arc_plan_fixture() -> dict[str, object]:
     return {
         "season_number": 1,
@@ -116,7 +134,7 @@ async def test_season_arc_workflow_persists_identical_replays_once() -> None:
         owner_id, project_id = owner.id, project.id
 
     plan = arc_plan_fixture()
-    provider = MockTextGenerationProvider([plan, plan])
+    provider = TransientOnceMockProvider(plan)
     client = await Client.connect(settings.temporal_address)
     task_queue = f"season-arc-{uuid4()}"
     command = SeasonArcGenerationCommand(
@@ -152,6 +170,7 @@ async def test_season_arc_workflow_persists_identical_replays_once() -> None:
         assert first_result.document_id == second_result.document_id
         assert first_result.content_hash == second_result.content_hash
         assert first_result.version == 1
+        assert provider.attempts == 3
         assert progress.status == "completed"
         assert progress.document_id == first_result.document_id
 
