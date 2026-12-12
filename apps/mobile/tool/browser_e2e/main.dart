@@ -1,4 +1,6 @@
-import 'dart:html' as html;
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -35,8 +37,9 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
   static const _projectId = 'browser-e2e-project';
 
   late final Future<OutboxStore> _storeFuture = _openStore();
-  final html.DivElement _domRoot = html.DivElement();
-  final Map<String, html.DivElement> _domValues = {};
+  final web.HTMLDivElement _domRoot =
+      web.document.createElement('div') as web.HTMLDivElement;
+  final Map<String, web.HTMLDivElement> _domValues = {};
   String _selectedOwner = _ownerA;
   LocalProjectSnapshot? _project;
   int _pendingCount = 0;
@@ -92,8 +95,8 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
         font: 16px/1.5 sans-serif;
       ''';
 
-    final heading = html.HeadingElement.h1()
-      ..text = 'Browser persistence acceptance';
+    final heading = web.document.createElement('h1') as web.HTMLHeadingElement
+      ..textContent = 'Browser persistence acceptance';
     _domRoot.append(heading);
 
     _addValue('selected-owner', 'Selected owner: loading');
@@ -110,29 +113,29 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
         _createOfflineEdit);
     _addButton('refresh-stored-data', 'Refresh stored data', _refresh);
 
-    html.document.body!.append(_domRoot);
+    web.document.body!.append(_domRoot);
   }
 
   void _addValue(String testId, String initialText) {
-    final element = html.DivElement()
+    final element = web.document.createElement('div') as web.HTMLDivElement
       ..setAttribute('data-testid', testId)
-      ..text = initialText;
+      ..textContent = initialText;
     _domValues[testId] = element;
     _domRoot.append(element);
   }
 
   void _addButton(String testId, String label, void Function() onPressed) {
-    final button = html.ButtonElement()
+    final button = web.document.createElement('button') as web.HTMLButtonElement
       ..setAttribute('data-testid', testId)
-      ..text = label
+      ..textContent = label
       ..style.cssText =
           'margin: 12px 12px 12px 0; padding: 10px 14px; cursor: pointer;';
-    button.onClick.listen((_) => onPressed());
+    button.addEventListener('click', (web.Event _) => onPressed().toJS);
     _domRoot.append(button);
   }
 
   void _renderDom() {
-    _domValues['selected-owner']?.text = 'Selected owner: $_selectedOwner';
+    _domValues['selected-owner']?.textContent = 'Selected owner: $_selectedOwner';
     _domValues['project-title']?.text =
         'Project title: ${_project?.title ?? 'not found'}';
     _domValues['pending-count']?.text = 'Pending operations: $_pendingCount';
