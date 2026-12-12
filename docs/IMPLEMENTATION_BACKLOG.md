@@ -81,6 +81,8 @@ Acceptance:
 - Version conflict is surfaced without silent overwrite.
 - Sync cursor resumes after interruption.
 
+**Progress update (2026-12-12):** Added an injectable Flutter project workspace screen that reads through `ProjectRepository`, supports optimistic offline title edits, exposes manual refresh and pull-before-push sync, reports sync outcomes, and presents the existing explicit conflict-resolution panel for projects with queued 409 conflicts. The app shell accepts a workspace supplied by the authenticated session layer. This remains an integration seam rather than a fake sign-in: no identity provider or application session bootstrap is configured, so the default app launch remains on the starter screen until that layer supplies an owner-scoped workspace. Real-session end-to-end wiring remains open.
+
 ---
 
 ## Milestone 1 — Repository and engineering foundation
