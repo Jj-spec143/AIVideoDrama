@@ -15,8 +15,9 @@ from app.models.project import Project
 from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.services.mock_text_provider import MockTextGenerationProvider
-from app.workflows.contracts import SeasonArcGenerationCommand
+from app.workflows.contracts import PersistSeasonArcPlanCommand, SeasonArcGenerationCommand
 from app.workflows.season_arc_generation import SeasonArcGenerationWorkflow
+from app.workflows.story_generation_activities import StoryGenerationActivities
 from app.workflows.worker import build_worker
 
 pytestmark = pytest.mark.skipif(
@@ -173,6 +174,21 @@ async def test_season_arc_workflow_persists_identical_replays_once() -> None:
             assert len(documents[0].content_hash) == 64
             assert len(documents[0].payload["arcs"]) == 12
             assert len(audit_events) == 1
+
+        conflicting_plan = dict(plan)
+        conflicting_plan["season_premise"] = "A conflicting premise for the same version."
+        persistence = StoryGenerationActivities(MockTextGenerationProvider([]))
+        with pytest.raises(ValueError, match="different content"):
+            await persistence.persist_season_arc_plan(
+                PersistSeasonArcPlanCommand(
+                    project_id=str(project_id),
+                    owner_user_id=str(owner_id),
+                    season_number=1,
+                    version=1,
+                    series_bible_version=1,
+                    payload=conflicting_plan,
+                )
+            )
     finally:
         async with SessionFactory() as session:
             await session.execute(delete(AuditEvent).where(AuditEvent.project_id == project_id))
