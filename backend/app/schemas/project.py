@@ -26,5 +26,6 @@ class ProjectRead(BaseModel):
     premise: str | None
     genre: str | None
     status: str
+    version: int
     created_at: datetime
     updated_at: datetime

@@ -1,12 +1,16 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+
 void main() {
   runApp(const DramaStudioApp());
 }
 
 class DramaStudioApp extends StatelessWidget {
-  const DramaStudioApp({super.key});
+  const DramaStudioApp({super.key, this.workspace});
+
+  /// Optional authenticated workspace supplied by the application session layer.
+  final Widget? workspace;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +31,7 @@ class DramaStudioApp extends StatelessWidget {
           primaryColor: accent,
         ),
       ),
-      home: const StudioHomePage(),
+      home: workspace ?? const StudioHomePage(),
     );
   }
 }
