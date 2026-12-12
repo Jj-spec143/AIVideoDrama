@@ -27,7 +27,7 @@ The Temporal workflow ID is stable for the project and client request UUID. A du
 
 The workflow loads the requested Series Bible document, reconstructs the generation brief from validated bible fields, and invokes the existing provider-neutral `StoryGenerationService.generate_season_arc_plan`. The `SeasonArcPlan` schema enforces complete coverage of episodes 1–120 without gaps or overlaps.
 
-Validated plans are stored as immutable `StoryDocument` records using scope key `season:{season_number}`, type `season_arc_plan`, and the requested version. Canonical sorted JSON is hashed with SHA-256. Replaying identical content is idempotent; attempting to write different content to an existing project/scope/type/version fails explicitly.
+Validated plans are stored as immutable `StoryDocument` records using scope key `season:{season.id}` with the matching `season_id` foreign key, type `season_arc_plan`, and the requested version. Canonical sorted JSON is hashed with SHA-256. Replaying identical content is idempotent; attempting to write different content to an existing project/scope/type/version fails explicitly.
 
 ## Workflow operations
 
