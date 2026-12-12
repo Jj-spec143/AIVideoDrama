@@ -189,3 +189,55 @@ async def test_season_arc_start_hides_projects_owned_by_other_users() -> None:
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_season_arc_plan_is_retrievable_through_story_document_api() -> None:
+    engine, sessions, override_session = await create_test_database()
+    owner, project = await seed_owner_project_bible(sessions)
+    async with sessions() as session:
+        from sqlalchemy import select
+
+        from app.models.season import Season
+
+        season = await session.scalar(
+            select(Season).where(
+                Season.project_id == project.id,
+                Season.season_number == 1,
+            )
+        )
+        session.add(
+            StoryDocument(
+                project_id=project.id,
+                season_id=season.id,
+                created_by_user_id=owner.id,
+                scope_key=f"season:{season.id}",
+                document_type="season_arc_plan",
+                version=1,
+                schema_version=1,
+                content_hash="d" * 64,
+                payload={"season_number": 1, "arcs": []},
+            )
+        )
+        await session.commit()
+
+    async def current_user() -> User:
+        return owner
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_current_user] = current_user
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get(
+                f"/api/v1/projects/{project.id}/story-documents",
+                params={"document_type": "season_arc_plan", "season_id": str(season.id)},
+            )
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+        assert response.json()[0]["document_type"] == "season_arc_plan"
+        assert response.json()[0]["payload"]["season_number"] == 1
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()
