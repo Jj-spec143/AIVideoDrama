@@ -1,5 +1,6 @@
 import 'change_feed_sync_runner.dart';
 import 'outbox_sync_runner.dart';
+import 'project_workspace_dependencies.dart';
 
 enum SyncCoordinatorStatus {
   idle,
@@ -24,7 +25,7 @@ class SyncCycleResult {
 /// fails, no queued write is sent; the caller can expose the failure and let
 /// the user retry without advancing the local cursor or silently pushing
 /// against an outdated view.
-class SyncCoordinator {
+class SyncCoordinator implements ProjectWorkspaceSync {
   SyncCoordinator({
     required ChangeFeedSyncRunner changeFeedRunner,
     required OutboxSyncRunner outboxRunner,
@@ -41,6 +42,7 @@ class SyncCoordinator {
   SyncCoordinatorStatus get status => _status;
   Object? get lastError => _lastError;
 
+  @override
   Future<SyncCycleResult> runOnce(String ownerId) async {
     if (_running) {
       throw StateError('A synchronization cycle is already running.');
