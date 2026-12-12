@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Presents explicit, mutually exclusive choices for resolving a project conflict.
 ///
