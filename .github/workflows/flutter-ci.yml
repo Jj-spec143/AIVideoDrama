@@ -132,4 +132,4 @@ jobs:
       - name: Prepare SQLite Web runtime
         run: dart run sqflite_common_ffi_web:setup
       - name: Verify IndexedDB-backed outbox survives database reopen
-        run: flutter test --platform chrome test/web/indexeddb_persistence_test.dart
+        run: flutter test --platform chrome test_web/indexeddb_persistence_test.dart
