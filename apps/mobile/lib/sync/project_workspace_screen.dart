@@ -108,14 +108,15 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
   }
 
   Future<void> _editTitle(LocalProjectSnapshot project) async {
-    final controller = TextEditingController(text: project.title);
+    var editedTitle = project.title;
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Rename project'),
         content: TextField(
-          controller: controller,
           autofocus: true,
+          controller: null,
+          onChanged: (value) => editedTitle = value,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(labelText: 'Project title'),
           onSubmitted: (value) => Navigator.of(context).pop(value),
@@ -126,13 +127,12 @@ class _ProjectWorkspaceScreenState extends State<ProjectWorkspaceScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
+            onPressed: () => Navigator.of(context).pop(editedTitle),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (title == null || title.trim().isEmpty || !mounted) return;
 
     try {
