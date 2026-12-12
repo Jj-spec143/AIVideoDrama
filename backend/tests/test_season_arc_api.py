@@ -16,7 +16,6 @@ from app.db.session import get_session
 from app.main import app
 from app.models.project import Project
 from app.models.season import Season
-from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.workflows.contracts import SeasonArcGenerationProgress
@@ -84,7 +83,6 @@ async def seed_owner_project_bible(sessions):
         session.add(project)
         await session.flush()
         session.add(Season(project_id=project.id, season_number=1))
-        assert season is not None
         session.add(
             StoryDocument(
                 project_id=project.id,
@@ -205,6 +203,7 @@ async def test_season_arc_plan_is_retrievable_through_story_document_api() -> No
                 Season.season_number == 1,
             )
         )
+        assert season is not None
         session.add(
             StoryDocument(
                 project_id=project.id,
