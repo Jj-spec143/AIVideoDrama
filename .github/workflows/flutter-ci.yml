@@ -140,7 +140,8 @@ jobs:
 
   web-browser-reload-e2e:
     name: Web browser reload acceptance
-    runs-on: ubuntu-latest
+    # Pin to a Playwright-supported image; ubuntu-latest currently resolves to 26.04.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/mobile
