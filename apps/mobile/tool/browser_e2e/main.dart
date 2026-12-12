@@ -1,3 +1,5 @@
+import 'dart:html' as html;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ai_video_drama/sync/local_project_snapshot.dart';
@@ -33,6 +35,8 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
   static const _projectId = 'browser-e2e-project';
 
   late final Future<OutboxStore> _storeFuture = _openStore();
+  final html.DivElement _domRoot = html.DivElement();
+  final Map<String, html.DivElement> _domValues = {};
   String _selectedOwner = _ownerA;
   LocalProjectSnapshot? _project;
   int _pendingCount = 0;
@@ -68,7 +72,73 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
   @override
   void initState() {
     super.initState();
+    _mountDomHarness();
     _refresh();
+  }
+
+  void _mountDomHarness() {
+    _domRoot
+      ..id = 'browser-persistence-harness'
+      ..setAttribute('data-testid', 'browser-persistence-harness')
+      ..style.cssText = '''
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        overflow: auto;
+        box-sizing: border-box;
+        padding: 24px;
+        background: white;
+        color: #171717;
+        font: 16px/1.5 sans-serif;
+      ''';
+
+    final heading = html.HeadingElement.h1()
+      ..text = 'Browser persistence acceptance';
+    _domRoot.append(heading);
+
+    _addValue('selected-owner', 'Selected owner: loading');
+    _addValue('project-title', 'Project title: loading');
+    _addValue('pending-count', 'Pending operations: loading');
+    _addValue('sync-cursor', 'Sync cursor: loading');
+    _addValue('harness-error', '');
+
+    _addButton('switch-owner-a', 'Switch to Account A',
+        () => _switchOwner(_ownerA));
+    _addButton('switch-owner-b', 'Switch to Account B',
+        () => _switchOwner(_ownerB));
+    _addButton('create-offline-edit', 'Create offline edit for Account A',
+        _createOfflineEdit);
+    _addButton('refresh-stored-data', 'Refresh stored data', _refresh);
+
+    html.document.body!.append(_domRoot);
+  }
+
+  void _addValue(String testId, String initialText) {
+    final element = html.DivElement()
+      ..setAttribute('data-testid', testId)
+      ..text = initialText;
+    _domValues[testId] = element;
+    _domRoot.append(element);
+  }
+
+  void _addButton(String testId, String label, void Function() onPressed) {
+    final button = html.ButtonElement()
+      ..setAttribute('data-testid', testId)
+      ..text = label
+      ..style.cssText =
+          'margin: 12px 12px 12px 0; padding: 10px 14px; cursor: pointer;';
+    button.onClick.listen((_) => onPressed());
+    _domRoot.append(button);
+  }
+
+  void _renderDom() {
+    _domValues['selected-owner']?.text = 'Selected owner: $_selectedOwner';
+    _domValues['project-title']?.text =
+        'Project title: ${_project?.title ?? 'not found'}';
+    _domValues['pending-count']?.text = 'Pending operations: $_pendingCount';
+    _domValues['sync-cursor']?.text = 'Sync cursor: $_cursor';
+    _domValues['harness-error']?.text =
+        _error == null ? '' : 'Harness error: $_error';
   }
 
   Future<void> _refresh() async {
@@ -84,14 +154,17 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
         _cursor = cursor;
         _error = null;
       });
+      _renderDom();
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = error.toString());
+      _renderDom();
     }
   }
 
   Future<void> _switchOwner(String owner) async {
     setState(() => _selectedOwner = owner);
+    _renderDom();
     await _refresh();
   }
 
@@ -109,65 +182,10 @@ class _BrowserPersistencePageState extends State<BrowserPersistencePage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = error.toString());
+      _renderDom();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Browser persistence acceptance')),
-      body: FutureBuilder<OutboxStore>(
-        future: _storeFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Harness error: ${snapshot.error}'));
-          }
-          return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Selected owner: $_selectedOwner',
-                    key: const ValueKey('selected-owner')),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  children: [
-                    ElevatedButton(
-                      onPressed: () => _switchOwner(_ownerA),
-                      child: const Text('Switch to Account A'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () => _switchOwner(_ownerB),
-                      child: const Text('Switch to Account B'),
-                    ),
-                    ElevatedButton(
-                      onPressed: _createOfflineEdit,
-                      child: const Text('Create offline edit for Account A'),
-                    ),
-                    ElevatedButton(
-                      onPressed: _refresh,
-                      child: const Text('Refresh stored data'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Text('Project title: ${_project?.title ?? 'not found'}',
-                    key: const ValueKey('project-title')),
-                Text('Pending operations: $_pendingCount',
-                    key: const ValueKey('pending-count')),
-                Text('Sync cursor: $_cursor',
-                    key: const ValueKey('sync-cursor')),
-                if (_error != null)
-                  Text('Error: $_error', key: const ValueKey('harness-error')),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
