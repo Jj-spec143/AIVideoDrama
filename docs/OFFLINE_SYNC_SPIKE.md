@@ -43,7 +43,8 @@ The database adapter currently supports iOS, Android, macOS, Windows, and Linux.
 - Added owner/project identity validation before applying a fetched snapshot.
 - Hardened the store to reject conflict resolution when the local project cache row is missing, preventing a successful-looking resolution that updates zero cached rows.
 - Added repository tests for keep-local rebasing, keep-server behavior, repeated conflicts with a newer server version, authentication failure without queue mutation, and mismatched snapshot ownership.
-- This remains a data-layer slice; explicit user-facing conflict controls and UI tests are still outstanding.
+- Added a reusable conflict-resolution panel with separate “Keep my local changes” and “Use server version” actions, in-progress disabling, and retryable error display; widget tests cover both choices, error recovery, and duplicate-action prevention.
+- The panel is a reusable presentation component and still needs to be wired into a project/sync screen with a concrete repository callback.
 
 ## Explicitly not complete
 
