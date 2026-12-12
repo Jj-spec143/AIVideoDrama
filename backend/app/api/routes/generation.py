@@ -19,16 +19,16 @@ from app.models.project import Project
 from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.schemas.generation import (
-    SeriesBibleGenerationAccepted,
-    SeriesBibleGenerationProgressResponse,
-    SeriesBibleGenerationRequest,
     SeasonArcGenerationAccepted,
     SeasonArcGenerationProgressResponse,
     SeasonArcGenerationRequest,
+    SeriesBibleGenerationAccepted,
+    SeriesBibleGenerationProgressResponse,
+    SeriesBibleGenerationRequest,
 )
-from app.workflows.contracts import SeriesBibleGenerationCommand, SeasonArcGenerationCommand
-from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
+from app.workflows.contracts import SeasonArcGenerationCommand, SeriesBibleGenerationCommand
 from app.workflows.season_arc_generation import SeasonArcGenerationWorkflow
+from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
 
 router = APIRouter(
     prefix="/projects/{project_id}/generation",
