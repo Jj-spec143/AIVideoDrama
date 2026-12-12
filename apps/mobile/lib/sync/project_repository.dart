@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import 'local_project_snapshot.dart';
+import 'outbox_operation.dart';
 import 'outbox_store.dart';
 import 'sync_transport.dart';
 
@@ -37,6 +38,34 @@ class ProjectRepository {
       if (cached.isNotEmpty) return cached;
       rethrow;
     }
+  }
+
+  /// Applies an optimistic title edit and enqueues it atomically for sync.
+  ///
+  /// The caller supplies a stable operation ID so retries of the same user
+  /// action are idempotent across app restarts.
+  Future<OutboxOperation> updateProjectTitle({
+    required String ownerId,
+    required String projectId,
+    required String operationId,
+    required String title,
+    required DateTime createdAt,
+  }) async {
+    if (ownerId.trim().isEmpty ||
+        projectId.trim().isEmpty ||
+        operationId.trim().isEmpty) {
+      throw ArgumentError('Owner, project, and operation IDs must not be blank.');
+    }
+    if (title.trim().isEmpty) {
+      throw ArgumentError.value(title, 'title', 'Must not be blank.');
+    }
+    return _store.editProjectOffline(
+      ownerId: ownerId,
+      projectId: projectId,
+      operationId: operationId,
+      title: title.trim(),
+      createdAt: createdAt,
+    );
   }
 
   Future<void> cacheRemoteProjects(String ownerId) async {
