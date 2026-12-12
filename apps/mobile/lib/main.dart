@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'auth/app_session_gate.dart';
 
 void main() {
   runApp(const DramaStudioApp());
@@ -9,7 +10,7 @@ void main() {
 class DramaStudioApp extends StatelessWidget {
   const DramaStudioApp({super.key, this.workspace});
 
-  /// Optional authenticated workspace supplied by the application session layer.
+  /// Optional workspace override for embedding and presentation tests.
   final Widget? workspace;
 
   @override
@@ -31,7 +32,7 @@ class DramaStudioApp extends StatelessWidget {
           primaryColor: accent,
         ),
       ),
-      home: workspace ?? const StudioHomePage(),
+      home: workspace ?? const AppSessionGate(),
     );
   }
 }
@@ -72,7 +73,7 @@ class StudioHomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 36),
                     Text(
-                      'Your next story\nstarts here.',
+                      'Your next story\\nstarts here.',
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                             height: 1.05,
@@ -134,7 +135,6 @@ class StudioHomePage extends StatelessWidget {
 
 class _GlassPanel extends StatelessWidget {
   const _GlassPanel({required this.child});
-
   final Widget child;
 
   @override
