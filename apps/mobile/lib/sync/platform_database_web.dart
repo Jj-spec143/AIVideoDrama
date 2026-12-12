@@ -6,5 +6,8 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// sqflite_common_ffi_web persists the database image in IndexedDB and runs
 /// SQLite in a shared worker. The database name is scoped to the current
 /// browser origin; it is not shared with native application storage.
-Future<Database> openPlatformOutboxDatabase() =>
-    databaseFactoryFfiWeb.openDatabase('ai_drama_sync.sqlite');
+Future<Database> openPlatformOutboxDatabase({
+  DatabaseFactory? databaseFactory,
+}) =>
+    (databaseFactory ?? databaseFactoryFfiWeb)
+        .openDatabase('ai_drama_sync.sqlite');
