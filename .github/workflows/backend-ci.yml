@@ -94,4 +94,4 @@ jobs:
           asyncio.run(main())
           PY
       - name: Test durable Temporal workflow behavior
-        run: pytest tests/test_temporal_workflows.py tests/test_temporal_story_generation.py -q
+        run: pytest tests/test_temporal_workflows.py tests/test_temporal_story_generation.py tests/test_temporal_season_arc_generation.py -q
