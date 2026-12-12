@@ -74,7 +74,7 @@ void main() {
     final owner = 'browser-retry-${DateTime.now().microsecondsSinceEpoch}';
     const projectId = 'retry-project';
     final now = DateTime.now().toUtc();
-    final store = await OutboxStore.open(factoryOverride: databaseFactoryFfiWebNoWebWorker);
+    final store = await OutboxStore.open();
     addTearDown(store.close);
     await store.cacheProjectIfAbsent(
       LocalProjectSnapshot(
