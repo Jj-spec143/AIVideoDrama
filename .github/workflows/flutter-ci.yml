@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "apps/mobile/**"
       - ".github/workflows/flutter-ci.yml"
@@ -33,7 +33,70 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
+
+  platform-builds:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Android
+            runner: ubuntu-latest
+            target: apk
+          - platform: Web
+            runner: ubuntu-latest
+            target: web
+          - platform: Linux
+            runner: ubuntu-latest
+            target: linux
+          - platform: Windows
+            runner: windows-latest
+            target: windows
+          - platform: macOS
+            runner: macos-latest
+            target: macos
+          - platform: iOS
+            runner: macos-latest
+            target: ios
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install unzip on Windows runner
+        if: matrix.target == 'windows'
+        run: choco install unzip -y
+        shell: pwsh
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Linux desktop dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Generate Flutter platform projects
+        run: flutter create --project-name ai_video_drama --platforms=android,ios,web,windows,macos,linux .
       - name: Prepare SQLite Web runtime
+        if: matrix.target == 'web'
         run: dart run sqflite_common_ffi_web:setup
+      - name: Build Android
+        if: matrix.target == 'apk'
+        run: flutter build apk
       - name: Build Web
+        if: matrix.target == 'web'
         run: flutter build web --release
+      - name: Build Linux desktop
+        if: matrix.target == 'linux'
+        run: flutter build linux
+      - name: Build Windows desktop
+        if: matrix.target == 'windows'
+        run: flutter build windows
+      - name: Build macOS
+        if: matrix.target == 'macos'
+        run: flutter build macos
+      - name: Build iOS without code signing
+        if: matrix.target == 'ios'
+        run: flutter build ios --no-codesign
