@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../lib/sync/local_project_snapshot.dart';
-import '../../lib/sync/outbox_store.dart';
+import 'package:ai_video_drama/sync/local_project_snapshot.dart';
+import 'package:ai_video_drama/sync/outbox_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
