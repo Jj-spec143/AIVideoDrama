@@ -13,7 +13,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.auth import get_current_user
 from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_session
