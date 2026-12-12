@@ -308,3 +308,8 @@ Acceptance:
 Every issue created from this backlog should include user outcome, scope/non-goals, dependencies, data/API impact, security/privacy impact, offline behavior, failure/retry behavior, acceptance criteria, automated test plan, estimate, and owner.
 
 Do not mark an item complete because a screen or stub exists. Complete means acceptance criteria pass and behavior is integrated.
+
+**Progress update (2026-12-12 — Issue #12 implementation branch):** Added provider-injected `SeasonArcGenerationWorkflow`, generation/persistence activities that load a selected owner-scoped Series Bible version, owner-scoped start/progress API routes, request UUID payload-fingerprint conflict detection, immutable season-scoped `season_arc_plan` documents with canonical SHA-256 hashes, and migration `0007_season_arc_plan_document`. Added API ownership/idempotency tests, 120-episode schema coverage tests, a live Temporal mock-provider integration test, and `docs/SEASON_ARC_WORKFLOW.md`. Backend CI run [48959165699](https://github.com/Jj-spec143/AIVideoDrama/actions/runs/48959165699) passed after adding the transient-provider retry assertion. PR #13 remains draft/unmerged pending human review and acceptance; do not mark the milestone complete solely on CI.
+
+
+**Next recommended milestone (2026-12-12):** Opened [Issue #14 — durable 120-episode outline generation](https://github.com/Jj-spec143/AIVideoDrama/issues/14). It depends on the season-arc contracts in Issue #12 and specifies chunked generation, exact 1–120 coverage, immutable versioned persistence, owner-scoped APIs, bounded retry/resume, and mock-provider CI. Full episode scripts and media generation remain separate later milestones.

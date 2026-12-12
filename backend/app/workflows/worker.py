@@ -8,6 +8,7 @@ from temporalio.worker import Worker
 from app.core.config import settings
 from app.services.text_generation import TextGenerationProvider
 from app.workflows.activities import persist_episode_outline
+from app.workflows.season_arc_generation import SeasonArcGenerationWorkflow
 from app.workflows.series_bible_generation import SeriesBibleGenerationWorkflow
 from app.workflows.story_generation import (
     EpisodeGenerationWorkflow,
@@ -28,11 +29,13 @@ def build_worker(
 
     if text_provider is not None:
         story_activities = StoryGenerationActivities(text_provider)
-        workflows.append(SeriesBibleGenerationWorkflow)
+        workflows.extend([SeriesBibleGenerationWorkflow, SeasonArcGenerationWorkflow])
         activities.extend(
             [
                 story_activities.generate_series_bible,
                 story_activities.persist_series_bible,
+                story_activities.generate_season_arc_plan,
+                story_activities.persist_season_arc_plan,
             ]
         )
 
