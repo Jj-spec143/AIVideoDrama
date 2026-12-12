@@ -36,6 +36,15 @@ The M0.5 spike has a server-side change feed and a native-client durable outbox.
 
 The database adapter currently supports iOS, Android, macOS, Windows, and Linux. Web uses a fail-closed stub; durable browser storage (for example, IndexedDB or a validated SQLite/WASM adapter) remains future work.
 
+## Conflict recovery implementation update (2026-12-12)
+
+- Added `ProjectConflictRepository` to fetch a fresh authenticated server snapshot for each user resolution and delegate the atomic rebase/discard operation to `OutboxStore`.
+- Snapshot retrieval failures (including missing authentication and project-not-found responses) propagate without changing queued operations.
+- Added owner/project identity validation before applying a fetched snapshot.
+- Hardened the store to reject conflict resolution when the local project cache row is missing, preventing a successful-looking resolution that updates zero cached rows.
+- Added repository tests for keep-local rebasing, keep-server behavior, repeated conflicts with a newer server version, authentication failure without queue mutation, and mismatched snapshot ownership.
+- This remains a data-layer slice; explicit user-facing conflict controls and UI tests are still outstanding.
+
 ## Explicitly not complete
 
 - No identity provider has been selected or configured.
