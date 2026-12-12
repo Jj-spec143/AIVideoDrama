@@ -44,6 +44,14 @@ abstract interface class SyncTransport {
   });
 }
 
+abstract interface class ProjectListTransport {
+  Future<List<LocalProjectSnapshot>> fetchProjects({
+    required String ownerId,
+    int offset = 0,
+    int limit = 50,
+  });
+}
+
 abstract interface class ProjectSnapshotTransport {
   Future<LocalProjectSnapshot> fetchProject({
     required String ownerId,
@@ -58,7 +66,7 @@ abstract interface class ProjectChangesTransport {
   });
 }
 
-class HttpSyncTransport implements SyncTransport, ProjectChangesTransport, ProjectSnapshotTransport {
+class HttpSyncTransport implements SyncTransport, ProjectChangesTransport, ProjectSnapshotTransport, ProjectListTransport {
   HttpSyncTransport({
     required this.baseUri,
     required this.tokenProvider,
@@ -153,6 +161,77 @@ class HttpSyncTransport implements SyncTransport, ProjectChangesTransport, Proje
 
 
   @override
+  Future<List<LocalProjectSnapshot>> fetchProjects({
+    required String ownerId,
+    int offset = 0,
+    int limit = 50,
+  }) async {
+    if (ownerId.trim().isEmpty || offset < 0 || limit < 1 || limit > 100) {
+      throw ArgumentError('Invalid project-list request arguments.');
+    }
+    final endpoint = baseUri.resolve('/api/v1/projects').replace(
+      queryParameters: {'offset': '$offset', 'limit': '$limit'},
+    );
+    final response = await _client.get(
+      endpoint,
+      headers: await _authenticatedHeaders(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('Project-list request failed with HTTP ${response.statusCode}.');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw const FormatException('Project-list response must be a JSON array.');
+    }
+    return decoded.map((item) {
+      if (item is! Map<String, dynamic>) {
+        throw const FormatException('Project-list entries must be JSON objects.');
+      }
+      return _snapshotFromJson(item, ownerId: ownerId);
+    }).toList(growable: false);
+  }
+
+  LocalProjectSnapshot _snapshotFromJson(
+    Map<String, dynamic> decoded, {
+    required String ownerId,
+    String? expectedProjectId,
+  }) {
+    final id = decoded['id'];
+    final title = decoded['title'];
+    final premise = decoded['premise'];
+    final genre = decoded['genre'];
+    final status = decoded['status'];
+    final version = decoded['version'];
+    final updatedAtValue = decoded['updated_at'];
+    if (id is! String ||
+        (expectedProjectId != null && id != expectedProjectId) ||
+        title is! String ||
+        title.trim().isEmpty ||
+        (premise != null && premise is! String) ||
+        (genre != null && genre is! String) ||
+        status is! String ||
+        version is! int ||
+        version < 1 ||
+        updatedAtValue is! String) {
+      throw const FormatException('Project response is missing valid fields.');
+    }
+    final updatedAt = DateTime.tryParse(updatedAtValue);
+    if (updatedAt == null) {
+      throw const FormatException('Project updated_at timestamp is invalid.');
+    }
+    return LocalProjectSnapshot(
+      ownerId: ownerId,
+      projectId: id,
+      title: title,
+      premise: premise as String?,
+      genre: genre as String?,
+      status: status,
+      serverVersion: version,
+      updatedAt: updatedAt.toUtc(),
+    );
+  }
+
+  @override
   Future<LocalProjectSnapshot> fetchProject({
     required String ownerId,
     required String projectId,
@@ -178,38 +257,10 @@ class HttpSyncTransport implements SyncTransport, ProjectChangesTransport, Proje
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Project response must be a JSON object.');
     }
-    final id = decoded['id'];
-    final title = decoded['title'];
-    final premise = decoded['premise'];
-    final genre = decoded['genre'];
-    final status = decoded['status'];
-    final version = decoded['version'];
-    final updatedAtValue = decoded['updated_at'];
-    if (id is! String ||
-        id != projectId ||
-        title is! String ||
-        title.trim().isEmpty ||
-        (premise != null && premise is! String) ||
-        (genre != null && genre is! String) ||
-        status is! String ||
-        version is! int ||
-        version < 1 ||
-        updatedAtValue is! String) {
-      throw const FormatException('Project response is missing valid fields.');
-    }
-    final updatedAt = DateTime.tryParse(updatedAtValue);
-    if (updatedAt == null) {
-      throw const FormatException('Project updated_at timestamp is invalid.');
-    }
-    return LocalProjectSnapshot(
+    return _snapshotFromJson(
+      decoded,
       ownerId: ownerId,
-      projectId: id,
-      title: title,
-      premise: premise as String?,
-      genre: genre as String?,
-      status: status,
-      serverVersion: version,
-      updatedAt: updatedAt.toUtc(),
+      expectedProjectId: projectId,
     );
   }
 
