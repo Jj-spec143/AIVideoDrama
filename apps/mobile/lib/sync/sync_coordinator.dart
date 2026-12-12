@@ -1,22 +1,13 @@
 import 'change_feed_sync_runner.dart';
 import 'outbox_sync_runner.dart';
 import 'project_workspace_dependencies.dart';
+import 'sync_cycle_result.dart';
 
 enum SyncCoordinatorStatus {
   idle,
   syncing,
   complete,
   failed,
-}
-
-class SyncCycleResult {
-  const SyncCycleResult({
-    required this.pull,
-    required this.push,
-  });
-
-  final ChangeFeedSyncResult pull;
-  final SyncRunResult push;
 }
 
 /// Runs one owner-scoped synchronization cycle.
