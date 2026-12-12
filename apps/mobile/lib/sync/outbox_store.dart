@@ -13,8 +13,10 @@ class OutboxStore implements ProjectWorkspaceOutbox {
 
   final Database _database;
 
-  static Future<OutboxStore> open() async {
-    final database = await openPlatformOutboxDatabase();
+  static Future<OutboxStore> open({DatabaseFactory? databaseFactory}) async {
+    final database = await openPlatformOutboxDatabase(
+      databaseFactory: databaseFactory,
+    );
     final store = OutboxStore(database);
     await store.initialize();
     return store;
