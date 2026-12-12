@@ -13,10 +13,9 @@ import 'sync_transport.dart';
 /// because they may contain optimistic edits awaiting change-feed reconciliation.
 class ProjectRepository implements ProjectWorkspaceRepository {
   const ProjectRepository({
-    required OutboxStore store,
-    required ProjectListTransport transport,
-  })  : _store = store,
-        _transport = transport;
+    required this._store,
+    required this._transport,
+  });
 
   final OutboxStore _store;
   final ProjectListTransport _transport;

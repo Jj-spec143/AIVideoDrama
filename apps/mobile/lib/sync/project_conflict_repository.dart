@@ -10,10 +10,9 @@ import 'sync_transport.dart';
 /// remains untouched so the user can retry or handle the error explicitly.
 class ProjectConflictRepository implements ProjectWorkspaceConflictResolver {
   const ProjectConflictRepository({
-    required OutboxStore store,
-    required ProjectSnapshotTransport transport,
-  })  : _store = store,
-        _transport = transport;
+    required this._store,
+    required this._transport,
+  });
 
   final OutboxStore _store;
   final ProjectSnapshotTransport _transport;

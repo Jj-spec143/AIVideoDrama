@@ -18,10 +18,9 @@ enum SyncCoordinatorStatus {
 /// against an outdated view.
 class SyncCoordinator implements ProjectWorkspaceSync {
   SyncCoordinator({
-    required ChangeFeedSyncRunner changeFeedRunner,
-    required OutboxSyncRunner outboxRunner,
-  })  : _changeFeedRunner = changeFeedRunner,
-        _outboxRunner = outboxRunner;
+    required this._changeFeedRunner,
+    required this._outboxRunner,
+  });
 
   final ChangeFeedSyncRunner _changeFeedRunner;
   final OutboxSyncRunner _outboxRunner;
