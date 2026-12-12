@@ -194,7 +194,9 @@ async def test_season_arc_workflow_persists_identical_replays_once() -> None:
     finally:
         async with SessionFactory() as session:
             await session.execute(delete(AuditEvent).where(AuditEvent.project_id == project_id))
-            await session.execute(delete(StoryDocument).where(StoryDocument.project_id == project_id))
+            await session.execute(
+                delete(StoryDocument).where(StoryDocument.project_id == project_id)
+            )
             await session.execute(delete(Project).where(Project.id == project_id))
             await session.execute(delete(User).where(User.id == owner_id))
             await session.commit()
