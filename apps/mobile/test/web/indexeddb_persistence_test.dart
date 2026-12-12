@@ -20,7 +20,7 @@ void main() {
     const projectId = 'indexeddb-reopen-project';
     final now = DateTime.now().toUtc();
 
-    final firstSession = await OutboxStore.open();
+    final firstSession = await OutboxStore.open(databaseFactory: databaseFactoryFfiWebNoWebWorker);
     await firstSession.cacheProjectIfAbsent(
       LocalProjectSnapshot(
         ownerId: ownerA,
@@ -51,7 +51,7 @@ void main() {
 
     // Reopening the named web database exercises its IndexedDB-backed image,
     // not an in-memory SQLite database.
-    final restoredSession = await OutboxStore.open();
+    final restoredSession = await OutboxStore.open(databaseFactory: databaseFactoryFfiWebNoWebWorker);
     addTearDown(restoredSession.close);
 
     final restoredProject =
@@ -74,7 +74,7 @@ void main() {
     final owner = 'browser-retry-${DateTime.now().microsecondsSinceEpoch}';
     const projectId = 'retry-project';
     final now = DateTime.now().toUtc();
-    final store = await OutboxStore.open();
+    final store = await OutboxStore.open(databaseFactory: databaseFactoryFfiWebNoWebWorker);
     addTearDown(store.close);
     await store.cacheProjectIfAbsent(
       LocalProjectSnapshot(
