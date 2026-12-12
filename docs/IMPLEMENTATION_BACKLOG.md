@@ -100,6 +100,8 @@ Acceptance:
 
 **Validation update (2026-12-12):** The workspace integration and conflict-resolution widget tests, transactional change-feed application tests, Flutter analysis/tests, and supported Flutter platform build jobs passed on PR #7 head `4a26b8d`. The conflict panel now surfaces explicit keep-local/use-server choices, and change-feed pages apply atomically before cursor advancement. M0.5 remains in progress: a configured OIDC provider, secure client token/session lifecycle, app-start session restoration, live authenticated offline-edit-to-sync round trip, and durable Web persistence are still outstanding.
 
+**Identity-provider decision (2026-12-12):** Selected Firebase Authentication on Google's no-cost Spark plan, subject to its published quotas. The initial sign-in methods will be email/password and eligible no-cost federated methods; phone/SMS authentication is excluded to avoid per-message charges. ADR-0003 now records Firebase ID-token verification and the required issuer, audience, and public JWKS settings. The root `.env.example` contains the Firebase JWT verification template. The Firebase project and platform app registrations have not yet been created, so client SDK initialization, secure session restoration, and the live authenticated sync round trip remain blocked on the real Firebase project ID and generated per-platform configuration. Do not add service-account keys or enable Cloud Billing.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
@@ -144,7 +146,7 @@ Acceptance:
 - [ ] **P1** Add device registration.
 - [ ] **P1** Add project export/delete lifecycle.
 
-**Progress update (2026-12-11):** Added provider-neutral OIDC resource-server validation, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read/update/archive routes. Added owner-scoped season and episode create/read/update endpoints, unique season and episode numbering, a 120-episode numbering limit, and a 180-second default episode target. Tests cover missing authentication, cross-user project isolation, duplicate numbering, invalid episode numbers, and audit event creation for resource mutations. The identity provider has not yet been selected or configured, and the Flutter client is not yet connected to sign-in or project APIs. See [ADR-0003](adr/0003-oidc-api-authentication.md).
+**Progress update (2026-12-11):** Added provider-neutral OIDC resource-server validation, local user profile synchronization, an authenticated /auth/me endpoint, project owner references, and owner-scoped project create/list/read/update/archive routes. Added owner-scoped season and episode create/read/update endpoints, unique season and episode numbering, a 120-episode numbering limit, and a 180-second default episode target. Tests cover missing authentication, cross-user project isolation, duplicate numbering, invalid episode numbers, and audit event creation for resource mutations. Firebase Authentication has been selected in ADR-0003; the Firebase project and Flutter client sign-in/session integration are not yet configured. See [ADR-0003](adr/0003-oidc-api-authentication.md).
 
 **Exit criteria:** Authorized users can create project, season, and episode records, and cannot access another user's private project.
 
