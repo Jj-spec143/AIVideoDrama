@@ -69,6 +69,8 @@ class SeriesBibleGenerationProgressResponse(StorySchema):
     workflow_id: str
     status: str
     document_id: str | None = None
+
+
 class SeasonArcGenerationRequest(StorySchema):
     request_id: UUID
     version: int = Field(ge=1)
