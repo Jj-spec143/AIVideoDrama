@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -22,6 +24,25 @@ class RecordingChangesTransport implements ProjectChangesTransport {
   }) async {
     events.add('pull');
     if (failure != null) throw failure!;
+    return ProjectChangesPage(changes: const [], nextCursor: afterCursor);
+  }
+}
+
+class BlockingChangesTransport implements ProjectChangesTransport {
+  BlockingChangesTransport(this.events, this.started, this.release);
+
+  final List<String> events;
+  final Completer<void> started;
+  final Completer<void> release;
+
+  @override
+  Future<ProjectChangesPage> fetchProjectChanges({
+    required int afterCursor,
+    int limit = 100,
+  }) async {
+    events.add('pull');
+    started.complete();
+    await release.future;
     return ProjectChangesPage(changes: const [], nextCursor: afterCursor);
   }
 }
@@ -121,10 +142,12 @@ void main() {
 
   test('rejects overlapping sync cycles', () async {
     final events = <String>[];
+    final started = Completer<void>();
+    final release = Completer<void>();
     final coordinator = SyncCoordinator(
       changeFeedRunner: ChangeFeedSyncRunner(
         store: store,
-        transport: RecordingChangesTransport(events),
+        transport: BlockingChangesTransport(events, started, release),
       ),
       outboxRunner: OutboxSyncRunner(
         store: store,
@@ -132,7 +155,12 @@ void main() {
       ),
     );
 
-    await coordinator.runOnce('owner-1');
+    final firstRun = coordinator.runOnce('owner-1');
+    await started.future;
+    await expectLater(coordinator.runOnce('owner-1'), throwsStateError);
+    release.complete();
+    await firstRun;
+    expect(events, ['pull']);
     expect(coordinator.status, SyncCoordinatorStatus.complete);
   });
 
