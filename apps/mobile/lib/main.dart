@@ -73,7 +73,7 @@ class StudioHomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 36),
                     Text(
-                      'Your next story\\nstarts here.',
+                      'Your next story\nstarts here.',
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                             height: 1.05,
