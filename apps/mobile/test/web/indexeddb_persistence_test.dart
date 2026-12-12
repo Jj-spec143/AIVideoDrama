@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:test_api/test_api.dart' show TestOn;
-import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'package:ai_video_drama/sync/local_project_snapshot.dart';
 import 'package:ai_video_drama/sync/outbox_store.dart';
@@ -22,7 +21,7 @@ void main() {
     const projectId = 'indexeddb-reopen-project';
     final now = DateTime.now().toUtc();
 
-    final firstSession = await OutboxStore.open(factoryOverride: databaseFactoryFfiWebNoWebWorker);
+    final firstSession = await OutboxStore.open();
     await firstSession.cacheProjectIfAbsent(
       LocalProjectSnapshot(
         ownerId: ownerA,
