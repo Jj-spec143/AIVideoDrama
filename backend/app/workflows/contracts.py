@@ -88,6 +88,8 @@ class StoryGenerationProgress:
     workflow_id: str
     status: str
     document_id: str | None = None
+
+
 @dataclass(frozen=True)
 class SeasonArcGenerationCommand:
     """Generate one season arc from an explicitly selected immutable bible version."""
