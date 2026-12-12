@@ -11,6 +11,7 @@ from temporalio import activity
 from app.core.audit import record_audit_event
 from app.db.session import SessionFactory
 from app.models.project import Project
+from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.schemas.generation import DramaBrief, SeasonArcPlan
 from app.schemas.story import SeriesBible
@@ -146,6 +147,14 @@ class StoryGenerationActivities:
             )
             if project is None:
                 raise ValueError("Project not found or not owned by the workflow caller")
+            season = await session.scalar(
+                select(Season).where(
+                    Season.project_id == project_id,
+                    Season.season_number == command.season_number,
+                )
+            )
+            if season is None:
+                raise ValueError("The requested project season does not exist")
             bible_document = await session.scalar(
                 select(StoryDocument).where(
                     StoryDocument.project_id == project_id,
@@ -198,7 +207,6 @@ class StoryGenerationActivities:
             ensure_ascii=False,
         )
         content_hash = hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
-        scope_key = f"season:{command.season_number}"
 
         async with SessionFactory() as session:
             project = await session.scalar(
@@ -209,6 +217,14 @@ class StoryGenerationActivities:
             )
             if project is None:
                 raise ValueError("Project not found or not owned by the workflow caller")
+            season = await session.scalar(
+                select(Season).where(
+                    Season.project_id == project_id,
+                    Season.season_number == command.season_number,
+                )
+            )
+            if season is None:
+                raise ValueError("The requested project season does not exist")
             bible_document = await session.scalar(
                 select(StoryDocument).where(
                     StoryDocument.project_id == project_id,
@@ -224,8 +240,9 @@ class StoryGenerationActivities:
                 insert(StoryDocument)
                 .values(
                     project_id=project_id,
+                    season_id=season.id,
                     created_by_user_id=owner_user_id,
-                    scope_key=scope_key,
+                    scope_key=f"season:{season.id}",
                     document_type="season_arc_plan",
                     version=command.version,
                     schema_version=1,
@@ -240,7 +257,7 @@ class StoryGenerationActivities:
             saved = await session.scalar(
                 select(StoryDocument).where(
                     StoryDocument.project_id == project_id,
-                    StoryDocument.scope_key == scope_key,
+                    StoryDocument.scope_key == f"season:{season.id}",
                     StoryDocument.document_type == "season_arc_plan",
                     StoryDocument.version == command.version,
                 )
