@@ -138,7 +138,7 @@ Acceptance:
 - [x] **P0** Define structured script and scene schemas.
 - [x] **P0** Implement provider-neutral text-generation interface.
 - [x] **P0** Implement mock text provider for tests.
-- [ ] **P0** Implement real text provider adapter after provider selection.
+- [x] **P0** Implement a configurable Hugging Face Inference Providers adapter with strict JSON Schema output and Pydantic validation.\n- [ ] **P0** Select and benchmark a production model/provider combination for story quality, latency, reliability, licensing, and cost.
 - [x] **P0** Implement series-bible generation workflow.
 - [ ] **P0** Implement season arc planning workflow.
 - [ ] **P0** Implement 120-episode outline generation with bounded concurrency.
