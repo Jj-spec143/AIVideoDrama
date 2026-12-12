@@ -36,7 +36,7 @@ class StoryDocument(Base):
             name="uq_story_documents_scope_type_version",
         ),
         CheckConstraint(
-            "document_type IN ('series_bible', 'season_outline', 'episode_script')",
+            "document_type IN ('series_bible', 'season_arc_plan', 'season_outline', 'episode_script')",
             name="ck_story_documents_document_type",
         ),
         Index("ix_story_documents_project_created", "project_id", "created_at"),
