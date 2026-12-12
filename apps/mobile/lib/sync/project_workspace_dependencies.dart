@@ -1,6 +1,6 @@
 import 'local_project_snapshot.dart';
 import 'outbox_operation.dart';
-import 'sync_coordinator.dart';
+import 'sync_cycle_result.dart';
 
 /// Narrow dependency contracts for the project workspace presentation layer.
 ///
