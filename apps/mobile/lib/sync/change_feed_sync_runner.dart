@@ -13,10 +13,9 @@ class ChangeFeedSyncResult {
 
 class ChangeFeedSyncRunner {
   const ChangeFeedSyncRunner({
-    required OutboxStore store,
-    required ProjectChangesTransport transport,
-  })  : _store = store,
-        _transport = transport;
+    required this._store,
+    required this._transport,
+  });
 
   final OutboxStore _store;
   final ProjectChangesTransport _transport;
