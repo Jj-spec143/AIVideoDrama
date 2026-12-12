@@ -67,6 +67,16 @@ class OutboxStore {
     }
   }
 
+  Future<List<LocalProjectSnapshot>> projectsForOwner(String ownerId) async {
+    final rows = await _database.query(
+      'local_projects',
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+      orderBy: 'updated_at DESC, project_id ASC',
+    );
+    return rows.map(LocalProjectSnapshot.fromRow).toList(growable: false);
+  }
+
   Future<void> cacheProjectIfAbsent(LocalProjectSnapshot project) async {
     await _database.insert(
       'local_projects',
