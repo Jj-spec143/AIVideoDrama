@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('offline edit survives a real reload and remains isolated by owner', async ({ page }) => {
   await page.goto('/');
+  // Focusing the Flutter page activates its accessibility semantics tree.
+  await page.keyboard.press('Tab');
   await expect(page.getByText('Selected owner: browser-e2e-account-a')).toBeVisible();
   await expect(page.getByText('Project title: Account A baseline')).toBeVisible();
 
