@@ -22,8 +22,7 @@ class FakeProjectListTransport implements ProjectListTransport {
     if (error != null) throw error!;
     return projects.where((project) => project.ownerId == ownerId).toList();
   }
-
-
+}
 
 void main() {
   late OutboxStore store;
