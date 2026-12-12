@@ -101,10 +101,12 @@ async def seed_owner_project_bible(sessions):
         return owner, project
 
 
-def arc_request(request_id: str, *, season_number: int = 1) -> dict[str, object]:
+def arc_request(
+    request_id: str, *, season_number: int = 1, version: int = 1
+) -> dict[str, object]:
     return {
         "request_id": request_id,
-        "version": 1,
+        "version": version,
         "season_number": season_number,
         "series_bible_version": 1,
     }
@@ -134,7 +136,7 @@ async def test_season_arc_start_is_owner_scoped_and_uuid_payload_idempotent() ->
             first = await client.post(endpoint, json=arc_request(request_id))
             duplicate = await client.post(endpoint, json=arc_request(request_id))
             conflict = await client.post(
-                endpoint, json=arc_request(request_id, season_number=2)
+                endpoint, json=arc_request(request_id, version=2)
             )
             progress = await client.get(
                 f"/api/v1/projects/{project.id}/generation/season-arc/{request_id}"
