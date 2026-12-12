@@ -39,7 +39,7 @@ Firebase Auth owns interactive login, ID-token refresh, account recovery, and pr
 ## Consequences
 
 - Firebase becomes the initial identity provider; the backend continues to validate standards-based JWT claims through its configurable issuer/audience/JWKS boundary.
-- The Firebase project ID must be supplied before authenticated app startup and live API integration can be enabled.
+- Firebase project ID `aidrama-98206` has been supplied and is recorded in the root `.env.example` OIDC issuer/audience values. Platform app registrations and generated Flutter client configuration are still required before authenticated app startup and live API integration can be enabled.
 - Local profiles contain only the Firebase UID, email, and display name needed by the product.
 - Legacy projects without an owner remain inaccessible through authenticated project endpoints until explicitly assigned or migrated.
 - Access-token validation remains restricted to RS256; additional algorithms require an explicit security review and allowlist change.
