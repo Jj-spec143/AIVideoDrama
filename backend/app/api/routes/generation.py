@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.temporal import get_temporal_client
 from app.db.session import get_session
 from app.models.project import Project
+from app.models.season import Season
 from app.models.story_document import StoryDocument
 from app.models.user import User
 from app.schemas.generation import (
@@ -156,6 +157,18 @@ async def start_season_arc_generation(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found",
+        )
+
+    season = await session.scalar(
+        select(Season).where(
+            Season.project_id == project.id,
+            Season.season_number == payload.season_number,
+        )
+    )
+    if season is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Season not found",
         )
 
     bible = await session.scalar(
