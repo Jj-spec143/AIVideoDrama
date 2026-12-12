@@ -98,10 +98,12 @@ Acceptance:
 
 **Progress update (2026-12-12):** Added an injectable Flutter project workspace screen that reads through `ProjectRepository`, supports optimistic offline title edits with UUID operation IDs, exposes manual refresh and pull-before-push sync, reports sync outcomes, and presents the conflict-resolution panel for projects with queued 409 conflicts. The app shell accepts a workspace supplied by the authenticated session layer. This remains an integration seam rather than a fake sign-in: no identity provider or application session bootstrap is configured, so the default app launch remains on the starter screen until that layer supplies an owner-scoped workspace. Real-session end-to-end wiring remains open.
 
+**Validation update (2026-12-12):** The workspace integration and conflict-resolution widget tests, transactional change-feed application tests, Flutter analysis/tests, and supported Flutter platform build jobs passed on PR #7 head `4a26b8d`. The conflict panel now surfaces explicit keep-local/use-server choices, and change-feed pages apply atomically before cursor advancement. M0.5 remains in progress: a configured OIDC provider, secure client token/session lifecycle, app-start session restoration, live authenticated offline-edit-to-sync round trip, and durable Web persistence are still outstanding.
+
 Acceptance:
 - [x] Local outbox persists through app restart (native SQLite implementation and restart test; Flutter CI passed).
 - [x] Replayed server operations are idempotent (implementation and backend API tests; Backend CI passed).
-- [ ] Version conflict is surfaced without silent overwrite (runner retains and reports conflicts; user-facing resolution UI remains open).
+- [x] Version conflict is surfaced without silent overwrite (runner retains conflicts; tested keep-local/use-server resolution UI).
 - [x] Server sync cursor resumes across paginated requests (implementation and backend API tests; Backend CI passed).
 - [x] Client sync cursor persists and resumes after app restart (native persistence and tests; Flutter CI passed).
 - [x] Remote change-feed pages apply atomically to the local project cache before the cursor advances (Flutter tests; CI validation pending).
